@@ -3001,6 +3001,204 @@ let compare_sub (s1 : string) (s2 : string) : bool =
       let s1' = (try (String.sub s1 0 l2) with
                 | Invalid_argument s -> "") in
       if (s1' <> "") && s1' = s2 then true else false 
+
+(* Generate the subproof for an aci_simp step
+   Proves conc from asmp by reduction of an ACI 
+   (associativity, commutativity, idempotency + identity), AC, or A operator
+   (and, or, bvor, bvand, bvadd, bvmul, concat, binary -, +, * )
+   Given that asmp is prove at asmp_id, generate_acisimp_subproof 
+   returns a proof of conc from this. *)
+let generate_acisimp_subproof (asmpi : id) (asmp: term) (conc : term) : certif =
+  match asmp, conc with
+  (*
+    Given asmp x1 ^ ... ^ xn and conc x1' ^ ... ^ xn':
+    Part 1: for each unique xi in conc (x1' ^ ... ^ xn'), 
+    derive xi from asmp (or by true if xi is True):
+    -------------asmp   --------------------andp
+    x1 ^ ... ^ xn       ~(x1 ^ ... ^ xn), xi
+    ----------------------------------------res
+                      x1                       
+    Part 2: Put them together to derive conc
+    ----------------------------------andn  ---     ---
+    (x1' ^ ... ^ xn'), ~x1', ..., ~xn'      x1' ... xn'
+    --------------------------------------------------res
+                  x1' ^ ... ^ xn' (conc)
+    *)
+  | And xs, And ys ->
+      (* Part 1 *)
+      (* Only the first occurrence of each distinct value in ys is derived *)
+      let part1, part1_ids, _ = List.fold_left
+        (fun (acc_proof, acc_id, seen) x ->
+          if List.mem x seen then (acc_proof, acc_id, seen) else
+          let seen = x :: seen in
+          match x with
+          | True ->
+              let ti = generate_id () in
+              ((ti, TrueAST, [True], [], []) :: acc_proof,
+               ti :: acc_id,
+               seen)
+          | x when List.mem x xs ->
+              let ind = string_of_int (findi (fun y -> y = x) xs) in
+              let andpi = generate_id () in
+              let resi = generate_id () in
+              ((andpi, AndpAST, [Not asmp; x], [], [ind]) ::
+               (resi, ResoAST, [x], [asmpi; andpi], []) :: acc_proof,
+               resi :: acc_id,
+               seen)
+          | _ -> raise (Debug ("| generate_acisimp_subproof: acisimp equivalence between two ands such that one of them\
+                                  contains a term that doesn't occur in the other one or isn't true |"))
+        ) ([], [], []) ys in
+      (* Part 2 *)
+      let part2 = 
+        let andni = generate_id () in
+        let not_yis = List.map (fun x -> Not x) ys in
+        let resi = generate_id () in
+        (andni, AndnAST, And ys :: not_yis, [], []) ::
+        (resi, ResoAST, [And ys], andni :: part1_ids, []) :: [] in
+      part1 @ part2
+  (* 
+  -------------asmp   --------------------andp
+  x1 ^ ... ^ xn       ~(x1 ^ ... ^ xn), xi
+  ----------------------------------------reso
+                      xi
+  *)
+  | And xs, y ->
+    let ind = string_of_int (findi (fun x -> x = y) xs) in
+    let andpi = generate_id () in
+    let resi = generate_id () in
+    (andpi, AndpAST, [Not asmp; y], [], [ind]) ::
+    (resi, ResoAST, [y], [asmpi; andpi], []) :: []
+  (*
+  Given asmp x and conc x1' ^ ... ^ xn':
+  For each xi in conc, it has to be either x or true. Resolve andn with
+  either the assumption, or true or both:
+  --------------------------------andn  --asmp  ----true
+  x1' ^ ... ^ xn', ~x1', ..., ~xn'      x       true
+  --------------------------------------------------res
+                    x1' ^ ... ^ xn'
+  *)
+  | x, And xs ->
+    let steps, ids = 
+      (match List.mem True xs with
+      | true -> let ti = generate_id () in
+                let tstep = (ti, TrueAST, [True], [], []) in
+                (match List.mem x xs with
+                 | true -> [tstep], [asmpi; ti]
+                 | false -> [tstep], [ti])
+      | false -> (match List.mem x xs with
+                  | true -> [], [asmpi]
+                  | false -> raise (Debug ("| generate_acisimp_subproof: acisimp equivalence between an and and a\
+                                              singleton where the singleton isn't true or one of the terms occurring\
+                                              in the and |")))
+      ) in
+    let andni = generate_id () in
+    let resi = generate_id () in
+    (* Project only unique terms *)
+    let andn_projs = List.fold_left 
+      (fun acc x -> 
+        if List.mem x acc then acc
+        else x :: acc) [] xs in
+    [(andni, AndnAST, And xs :: andn_projs, [], [])] @
+    steps @
+    [(resi, ResoAST, [And xs], ids, [])]
+  (*
+    Given asmp x1 v ... v xn and conc x1' v ... v xn':
+    Part 1: Convert asmp from or to clause
+    -------------asmp   -----------------------------orp
+    x1 v ... v xn       ~(x1 v ... v xn), x1, ..., xn
+    ----------------------------------------res
+                  x1, ..., xn -(1)
+    Part 2: For each unique xi in asmp, project it from conclusion using orn 
+    (or using false) and resolve the projections out
+    -----------------------orn     -----------------------orn   -----------(1)
+    (x1' v ... v xn'), ~x1     ... (x1' v ... v xn'), ~xn       x1, ..., xn
+    -------------------------------------------------------------------------res
+                              x1' v ... v xn'
+  *)
+  | Or xs, Or ys ->
+      (* Part 1 *)
+      let orpi = generate_id () in
+      let resi = generate_id () in
+      let part1 = 
+        (orpi, OrpAST, Not asmp :: xs, [], []) ::
+        (resi, ResoAST, xs, [asmpi; orpi], []) :: [] in
+      (* Part 2 *)
+      let part2, part2_ids, _ = List.fold_left 
+        (fun (acc_proof, acc_id, seen) x ->
+          if List.mem x seen then (acc_proof, acc_id, seen) else
+          let seen = x :: seen in
+          match x with
+          | False ->
+             let fi = generate_id () in
+             ((fi, FalsAST, [Not False], [], []) :: acc_proof,
+              fi :: acc_id,
+              seen)
+          | x when List.mem x ys -> 
+              let orni = generate_id () in
+              let ind = string_of_int (findi (fun y -> y = x) ys) in
+              ((orni, OrnAST, [Or ys; Not x], [], [ind]) :: acc_proof,
+               orni :: acc_id,
+               seen)
+          | _ -> raise (Debug ("| generate_acisimp_subproof: acisimp equivalence between two ors such that one of them\
+                                  contains a term that doesn't occur in the other one or isn't false |"))
+        ) ([], [], []) xs in
+      let res2i = generate_id () in
+      part1 @ part2 @
+      [(res2i, ResoAST, [conc], resi :: part2_ids, [])]
+  (* Given asmp x1 v ... v xn and conc x:
+    if conc is true, then prove using the true rule
+    otherwise the only possibility for xi is x or false or both
+    -------------asmp   ------------------------------------orp   ------false
+    x1 v ... v xn       ~(x1 v ... v xn), x, ..., x, false        ~false
+    --------------------------------------------------------------------res
+                                    x
+  *)
+  | Or xs, True ->
+    let ti = generate_id () in
+    [(ti, TrueAST, [True], [], [])]
+  | Or xs, y ->  
+      let uniq_xs, steps, res_ids, _ = List.fold_left
+        (fun (acc_uniq_xs, acc_proof, acc_ids, seen) x ->
+          if List.mem x seen then (acc_uniq_xs, acc_proof, acc_ids, seen) else
+          match y with
+          | y when y = x -> 
+              y :: acc_uniq_xs, acc_proof, acc_ids, y :: seen
+          | False -> 
+              let fi = generate_id () in
+              y :: acc_uniq_xs, (fi, FalsAST, [False], [], []) :: acc_proof, fi :: acc_ids, y :: seen
+          | _ -> raise (Debug ("| generate_acisimp_subproof: acisimp equivalence between an or and a singleton\
+                                  such that the or contains something other than the singleton and false |"))
+        ) ([], [], [], []) xs in
+      let orpi = generate_id () in
+      let resi = generate_id () in
+      ((orpi, OrpAST, Not (Or xs) :: uniq_xs, [], []) :: steps) @
+      [(resi, ResoAST, [y], asmpi :: orpi :: res_ids, [])]
+  (* Given asmp x and conc x v x1 v ... v xn:
+            --asmp
+            x
+     --------------weaken   --------------------orn      --------------------orn
+     x, x1, ..., xn         x v x1 v ... v xn, x    ...  x v x1 v ... v xn, xn
+     -------------------------------------------------------------------------res
+                                  x v x1 v ... v xn
+    Weaken only by the unique xis in conc and also project only those by orn
+  *)
+  | y, Or xs ->
+      let uniq_xs, steps, orn_ids, _ = List.fold_left 
+        (fun (acc_uniq_xs, acc_proof, acc_ids, seen) x -> 
+          if List.mem x seen then (acc_uniq_xs, acc_proof, acc_ids, seen) else
+          let orni = generate_id () in
+          let ind = string_of_int (findi (fun y -> y = x) xs) in
+          (x :: acc_uniq_xs,
+           (orni, OrnAST, [Or xs; x], [], [ind]) :: acc_proof,
+           orni :: acc_ids,
+           x :: seen)
+        ) ([], [], [], []) xs in
+      let weakeni = generate_id () in
+      let resi = generate_id () in
+      ((weakeni, WeakenAST, y :: uniq_xs, [asmpi], []) :: steps) @
+      [(resi, ResoAST, [Or xs], weakeni :: orn_ids, [])]
+  | _ -> raise (Debug ("| generate_acisimp_subproof: equivalence type not supported |"))
+
 let process_simplify (c : certif) : certif =
   let rec process_simplify_aux (acc : certif) (c : certif) : certif =
   match c with
@@ -5101,18 +5299,20 @@ let process_simplify (c : certif) : certif =
   (* aci_simp: x <-> y, where x and y are equivalent modulo associativity, commutativity,
      and idempotancy and have an identity element.
      - applies to all ACI, AC, or A operators 
-       (and, or, bvor, bvand, bvadd, bvmul, concat, binary -, +, *
+       (and, or, bvor, bvand, bvadd, bvmul, concat, binary -, +, * ) *)
   
   | (i, AcisimpAST, cl, p, a) :: tl ->
       (match (get_expr_cl cl) with
       | [Eq (x, y)] ->
         let a2bi = generate_id () in
         let b2ai = generate_id () in
-        let a2b = [(generate_id (), AcisimpAST, [y], [a2bi], [])] in
-        let b2a = [(generate_id (), AcisimpAST, [x], [b2ai], [])] in
+        let a2b = generate_acisimp_subproof a2bi x y in
+        let b2a = generate_acisimp_subproof b2ai y x in
+        (*let a2b = [(generate_id (), AcisimpAST, [y], [a2bi], [])] in
+        let b2a = [(generate_id (), AcisimpAST, [x], [b2ai], [])] in*)
          process_simplify_aux (List.rev_append (simplify_to_subproof i a2bi b2ai x y a2b b2a) acc) tl
       | _ -> raise (Debug ("| process_simplify: expecting argument of ac_simp to be an equivalence at id "^i^" |"))
-      )*)
+      )
   (* all_simplify represents rewrite rules from cvc5. We assume that these come 
      from a version that uses the DSL which will specify cvc5 rewrites in terms
      of veriT rewrites (the rest of the simp rules) as specified by the arg of the

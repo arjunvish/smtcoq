@@ -72,9 +72,9 @@ let import_trace ra_quant rf_quant filename first lsmt =
       ("Verit.import_trace: preprocessing certificate\nError: VeritSyntax.Debug\nMessage: "^
         s^"\nPosition: "^(print_position lexbuf))
    | x -> CoqInterface.error ("Verit.import_trace: preprocessing certificate \n\nError: "^
-      (Printexc.to_string x)^"\nPosition: "^(print_position lexbuf)) 
+      (Printexc.to_string x)^"\nPosition: "^(print_position lexbuf))
   in
-  let cert_proc = 
+  let cert_proc =
    try VeritAst.process_certif cert' with
    | VeritSyntax.Debug s -> CoqInterface.error 
       ("Verit.import_trace: processing certificate\nError: VeritSyntax.Debug\nMessage: "^
