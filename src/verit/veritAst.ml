@@ -3100,7 +3100,7 @@ let generate_acisimp_subproof (asmpi : id) (asmp: term) (conc : term) : certif =
         else x :: acc) [] xs in
     [(andni, AndnAST, And xs :: andn_projs, [], [])] @
     steps @
-    [(resi, ResoAST, [And xs], ids, [])]
+    [(resi, ResoAST, [And xs], andni :: ids, [])]
   (*
     Given asmp x1 v ... v xn and conc x1' v ... v xn':
     Part 1: Convert asmp from or to clause
@@ -3156,16 +3156,16 @@ let generate_acisimp_subproof (asmpi : id) (asmp: term) (conc : term) : certif =
   | Or xs, True ->
     let ti = generate_id () in
     [(ti, TrueAST, [True], [], [])]
-  | Or xs, y ->  
+  | Or xs, y ->
       let uniq_xs, steps, res_ids, _ = List.fold_left
         (fun (acc_uniq_xs, acc_proof, acc_ids, seen) x ->
           if List.mem x seen then (acc_uniq_xs, acc_proof, acc_ids, seen) else
-          match y with
-          | y when y = x -> 
-              y :: acc_uniq_xs, acc_proof, acc_ids, y :: seen
-          | False -> 
+          match x with
+          | x when x = y ->
+              x :: acc_uniq_xs, acc_proof, acc_ids, x :: seen
+          | False ->
               let fi = generate_id () in
-              y :: acc_uniq_xs, (fi, FalsAST, [False], [], []) :: acc_proof, fi :: acc_ids, y :: seen
+              x :: acc_uniq_xs, (fi, FalsAST, [False], [], []) :: acc_proof, fi :: acc_ids, x :: seen
           | _ -> raise (Debug ("| generate_acisimp_subproof: acisimp equivalence between an or and a singleton\
                                   such that the or contains something other than the singleton and false |"))
         ) ([], [], [], []) xs in
@@ -3195,7 +3195,8 @@ let generate_acisimp_subproof (asmpi : id) (asmp: term) (conc : term) : certif =
         ) ([], [], [], []) xs in
       let weakeni = generate_id () in
       let resi = generate_id () in
-      ((weakeni, WeakenAST, y :: uniq_xs, [asmpi], []) :: steps) @
+      let weaken_cl = if List.mem y uniq_xs then uniq_xs else y :: uniq_xs in
+      ((weakeni, WeakenAST, weaken_cl, [asmpi], []) :: steps) @
       [(resi, ResoAST, [Or xs], weakeni :: orn_ids, [])]
   | _ -> raise (Debug ("| generate_acisimp_subproof: equivalence type not supported |"))
 
