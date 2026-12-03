@@ -1964,3 +1964,166 @@ suite and all 8 sanity tests, zero regressions, in addition to the real-world re
 `bfun_elim`-family Boolean-argument gap and the `let` category remain open from prior sessions;
 two new gaps (the veriT-only VM crash, the `make_t_i`-side universe error for `ite`-in-`Hole`) are
 documented but not fixed.
+
+---
+
+## Session 7: `aci_simp` unit tests and bug fixes
+
+Follow-on session, after `generate_acisimp_subproof` (`src/verit/veritAst.ml`) was expanded to 7
+match arms covering the `aci_simp` rule's main shapes: `And/And`, `And/singleton`,
+`singleton/And`, `Or/Or`, `Or/True`, `Or/singleton`, `singleton/Or`. Added
+`examples/aletheTests/acisimp/` as a unit-test suite - one minimal `.smt2`/`.pf`/`.v` triple per
+match arm variant (commutativity, idempotency, identity, and combinations), across
+`testandand/`, `testandsingle/`, `testoror/`, `testorsingle/` (14 new tests, plus the
+pre-existing `andand` test). Each asserts the negation of one `aci_simp` equivalence and resolves
+it against the rule's own conclusion to derive the empty clause - the smallest proof that
+exercises exactly one arm.
+
+**Three bugs found and fixed** while building these tests, all via the same "checks out
+step-by-step, wrong final answer" signature documented throughout this file, confirmed with
+`Verit_Checker_Debug`:
+
+1. **`Or xs, y` arm matched the wrong variable.** The per-element fold matched on the fixed
+   target `y` instead of the per-iteration loop variable `x` (and tracked `seen` using `y` too),
+   so the arm only worked when an element happened to already equal `y`; anything else raised
+   `Debug`. Fixed by matching/tracking on `x`.
+2. **`x, And xs` arm's final `Res` step omitted `andni`.** The `AndnAST` tautology step's own id
+   wasn't included among the final resolution's premises, so the step's real computed clause
+   collapsed to the checker's give-up sentinel instead of the declared conjunction. Fixed:
+   `andni :: ids` instead of just `ids`.
+3. **`y, Or xs` arm's `weakeni` could declare a duplicate literal.** `y :: uniq_xs` lists `y`
+   twice when `y` is itself one of `xs`'s own disjuncts; the un-deduped repeat broke `C.resolve`'s
+   sorted-merge fold downstream. Fixed: only prepend `y` when it isn't already in `uniq_xs`.
+
+**Verified**: all 14 new unit tests plus the pre-existing `andand` test pass; the full 439-file
+`examples/regress` suite and all 8 `sanitychecktests` unaffected throughout.
+
+**Also found, not fixed (out of scope for unit testing)**: `generate_acisimp_subproof` never
+recursively flattens a nested `And`/`Or` argument before its membership checks, so genuine
+associativity (e.g. `(or (or a b) c)` vs `(or a b c)`) isn't covered - confirmed to be the
+dominant cause of real `aci_simp`-rule failures in a sampled subset of the `QF_UF_Full` corpus,
+and reproduced minimally and standalone at
+[`examples/aletheTests/acisimp/testassoc_gap`](examples/aletheTests/acisimp/testassoc_gap) (a
+known-failing demonstration, not part of the passing suite).
+
+---
+
+## Session 8: simplifying `veritAst.ml` - subsuming `process_simplify` cases into `generate_acisimp_subproof`
+
+Follow-on session. `process_simplify`'s `AndsimpAST`/`OrsimpAST` handling had several hardcoded
+sub-cases whose derivations are exactly what `generate_acisimp_subproof` (Session 7) already
+builds for the same `And`/`And` or `Or`/`Or` shape - so those sub-cases now just call it instead
+of repeating the derivation by hand.
+
+**What**: replaced 5 hardcoded sub-cases with direct calls to `generate_acisimp_subproof`:
+the `AndsimpAST` singleton catchall (`x_1 ^ ... ^ x_n <-> x_i`), `AndsimpAST`'s `And`/`And`
+"RHS has all `True` removed" case, `AndsimpAST`'s `And`/`And` "RHS has all duplicates removed"
+case, `OrsimpAST`'s `Or`/`Or` "RHS has all `False` removed" case, and `OrsimpAST`'s `Or`/`Or`
+"RHS has all duplicates removed" case. Each is now just:
+```ocaml
+let a2b = generate_acisimp_subproof a2bi lhs rhs in
+let b2a = generate_acisimp_subproof b2ai rhs lhs in
+process_simplify_aux (List.rev_append (simplify_to_subproof i a2bi b2ai lhs rhs a2b b2a) acc) tl
+```
+
+**Why it's sound**: in each case, `process_simplify`'s own hardcoded `a2b`/`b2a` derivation for
+that exact shape was already structurally identical to what `generate_acisimp_subproof`
+independently builds for the same pattern - same `AndpAST`/`OrpAST`/`AndnAST`/`OrnAST` steps,
+differing at most in the order premises are listed within a single `Res` fold, or in whether
+`True`/`False`-elimination is staged across one `Res` step or two. Neither difference changes
+soundness here: every premise in these particular folds supplies exactly one literal
+complementary to exactly one not-yet-cancelled literal still in the accumulator, with no premise
+duplicated or missing - the one condition (per this file's own long-documented `C.resolve`
+failure class) under which fold order/staging *would* matter is a redundant premise with nothing
+left to cancel, which isn't present in any of these 5 cases. Each substitution was verified
+individually against the full suite before moving to the next, specifically to catch any case
+where this reasoning didn't actually hold.
+
+**Dead-code audit (requested, turned up nothing)**: `mk_cl`/`mk_step`/`mk_cert` looked like
+unused exports at first (defined in `veritAst.ml`, declared in `veritAst.mli`, zero *qualified*
+`VeritAst.mk_cl`-style call sites anywhere) - but a broader, unqualified grep across every file
+in `src/verit/` found them in active use: `veritParser.mly`'s grammar actions call them
+unqualified, since that file opens `VeritAst`. Reverted (kept as-is) once caught. No other
+genuinely unused (zero-call-site, uncommented) function was found anywhere in `veritAst.ml`.
+
+**Net effect**: `src/verit/veritAst.ml` went from 5812 to 5530 lines (-282 total, across all 8
+substitutions - the original 5, the 2 `OrsimpAST` ones, and the `T^...^T<->T` case fixed and
+converted below; the `mk_cl` investigation was a net no-op).
+
+**Verified**: after each of the 5 substitutions individually, and once more at the end combined:
+439/439 `examples/regress`, 8/8 `sanitychecktests` (cvc5 + veriT), 14/14
+`examples/aletheTests/acisimp` - zero regressions throughout.
+
+**Two more substitutions, prompted by the user asking about 4 specific candidate cases.** Of the
+4, 2 were genuinely safe and applied the same way: `OrsimpAST`'s `x_1 v ... T ... v x_n <-> T`
+case and its `F v ... v F <-> F` case, both now calling `generate_acisimp_subproof` exactly like
+the 5 above. These are sound unconditionally: `Or xs, y`/`y, Or xs` build their derivation from
+per-disjunct, zero-premise `OrpAST`/`OrnAST` tautology facts, so they need a proof of only the one
+relevant disjunct (`y`) and don't care what else is in `xs` - for the `F v...v F` case the arm's
+output is literally identical, step-for-step, to what was hand-written.
+
+The other 2 candidates (the `AndsimpAST` analogues) are **not** safe to convert, for two different
+reasons:
+- `x_1 ^ ... F ... ^ x_n <-> F`: the needed direction would use `x, And xs`, which (unlike the
+  `Or`-side arms) is not fully general - it only supplies proofs for `x` and/or `True`, so it has
+  no way to discharge *other*, unrelated conjuncts that may also be in `xs`. The existing
+  `Weaken`-based hand derivation is correct precisely because `Weaken` doesn't care what else is
+  in the clause.
+- `T ^ ... ^ T <-> T`: converting this would have hit a genuine latent bug in `x, And xs` itself:
+  when `x = True` and `True` is also a member of `xs`, the arm put *both* the assumption and a
+  synthetic `True` fact into `ids` even though they prove the same literal - but `andn_projs`
+  dedups to a single `~True` disjunct, so one of the two premises has nothing left to cancel once
+  the other is consumed, and `C.resolve`'s fold collapses that step to `C._true` (the same
+  vacuous-premise failure class documented throughout this file). This bug was latent in the arm
+  itself, not introduced by anything this session - and was already reachable through the real
+  `AcisimpAST` rule processor (`generate_acisimp_subproof b2ai y x` at line ~5074) if cvc5 ever
+  emitted an `aci_simp` step equating `True` with an `And` that itself contains `True`. Found and
+  fixed (see below) rather than left latent.
+
+**Verified** (these 2 additional substitutions): 439/439 `examples/regress`, 8/8
+`sanitychecktests`, 14/14 `examples/aletheTests/acisimp` - zero regressions.
+
+**The `x = True` bug, fixed (by the user directly), and the `T ^ ... ^ T <-> T` case converted
+too.** The user added a guard to `x, And xs`: `if x = True then [], [asmpi] else ...`, short-
+circuiting past the old double-counting branch whenever `x` is itself `True` and relying solely on
+the assumption. This is exactly sufficient for the `T ^ ... ^ T <-> T` case above: that case's own
+guard (`List.for_all ((=) True) xs`) means `xs`'s only unique element is `True`, so `andn_projs`
+dedups to `[True]`, matching the fixed arm's `ids = [asmpi]` one-for-one - sound. Converted that
+case to the same one-line `generate_acisimp_subproof` call as the others. Verified: 439/439
+`examples/regress`, 8/8 `sanitychecktests`, 14/14 `examples/aletheTests/acisimp`, zero
+regressions. Net count of `AndsimpAST`/`OrsimpAST` sub-cases now subsumed into
+`generate_acisimp_subproof`: 8 of the original hand-written derivations.
+
+**Merging the now-identical `AndsimpAST`/`OrsimpAST` arms into one each.** Once all 8 of the
+substitutions above were in place, every one of their bodies was byte-for-byte identical
+(`generate_acisimp_subproof` twice + `simplify_to_subproof`), prompted by the user noticing this
+directly. The two rules needed different treatment:
+- `AndsimpAST` already had an *unconditional* fallback arm (the singleton catchall,
+  `[Eq ((And xs as lhs), x)] -> ...`) whose pattern - `x` binds to anything - already structurally
+  subsumes the other 3 specifically-guarded arms, and whose body was already identical to theirs.
+  So those 3 were simply dead code once their bodies matched the fallback's: deleted outright, a
+  pure, zero-risk cleanup (the fallback's unused `xs` binder renamed to `_` since the shared body
+  never read it).
+- `OrsimpAST` had no such fallback - every arm was specifically guarded, falling through to
+  `[Eq _] -> raise (Debug ...)` otherwise. Merged its 4 identical-body arms (`True`-general,
+  `False`-all, `Or`/`Or` F-removed, `Or`/`Or` dup-removed) into one unconditional
+  `[Eq ((Or _ as lhs), rhs)] -> ...` arm, keeping the one arm with a genuinely different body (the
+  `x`/`~x`-contradiction-to-`True` case) separate and reordered ahead of it. This is a small,
+  deliberate broadening - any `Or`-shaped equivalence that isn't the contradiction case now goes
+  straight to `generate_acisimp_subproof`, which has its own internal `Debug`-raising fallback for
+  shapes it can't handle - mirroring the design `AndsimpAST` already had, not a new risk.
+- `exists_dup` (the helper both rules' "dup-removed" guards used) lost its last call sites in this
+  merge; confirmed unreferenced anywhere else (`veritAst.mli`, every `.mly`/`.mll`) and deleted.
+
+**Net effect**: `veritAst.ml` is now 5485 lines (down from 5812 at the start of this session).
+Verified: 439/439 `examples/regress`, 8/8 `sanitychecktests`, 14/14
+`examples/aletheTests/acisimp`, zero regressions.
+
+**Other code-reuse opportunities (investigated, not pursued)**: the same "fold over unique
+elements, build `AndpAST`/`OrpAST`+`Res` facts, then `AndnAST`/`OrnAST`+`Res` to recombine" idiom
+recurs roughly 30 times across the rest of `process_simplify` (`EqsimpAST`, `ImpsimpAST`,
+`ItesimpAST`, `BoolsimpAST`, `ConndefAST`, `EqualsimpAST`) and in `process_cong` - but those
+operate over `Iff`/`Xor`/`Ite`/`Imp` connectives `generate_acisimp_subproof` doesn't model, or
+over clause shapes that differ in ways that would need the same case-by-case structural
+soundness argument made above, one at a time. Left for a future session rather than attempted
+speculatively.

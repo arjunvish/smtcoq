@@ -7,37 +7,22 @@ open VeritSyntax
 
 (* AST: a certificate is a list of steps *)
 
-type typ = 
-  | Int
-  | Bool
-  | Unintr of string
+type typ = Int | Bool | Unintr of string
 
 type term =
-  | True
-  | False
-  | Not of term
-  | And of term list
-  | Or of term list
-  | Imp of term list
-  | Xor of term list
+  | True | False
+  | Not of term | And of term list | Or of term list | Imp of term list | Xor of term list
   | Ite of term list
   | Forall of (string * typ) list * term
   | Eq of term * term
   | Dist of term list
   | App of string * (term list)
   | Var of string
-  | STerm of string (* Shared term *)
-  | NTerm of string * term (* Named term *)
+  | STerm of string (* Shared term *) | NTerm of string * term (* Named term *)
   (* | Let of (string * term) list * term *)
   | Int of int (* change to bigint *)
-  | Lt of term * term
-  | Leq of term * term
-  | Gt of term * term
-  | Geq of term * term
-  | UMinus of term
-  | Plus of term * term
-  | Minus of term * term
-  | Mult of term * term
+  | Lt of term * term | Leq of term * term | Gt of term * term | Geq of term * term
+  | UMinus of term | Plus of term * term | Minus of term * term | Mult of term * term
 
 type clause = term list
 type id = string
@@ -45,99 +30,44 @@ type params = id list
 type args = string list
 type rule = 
   | AssumeAST
-  | TrueAST
-  | FalsAST
+  | TrueAST | FalsAST
   | NotnotAST
-  | ThresoAST
-  | ResoAST
+  | ThresoAST | ResoAST
   | TautAST
-  | ReflAST
-  | TransAST
-  | CongAST
+  | ReflAST | TransAST | CongAST
   | AndintroAST
-  | EqreAST
-  | EqtrAST
-  | EqcoAST
-  | EqcpAST
-  | AndAST
-  | NorAST
-  | OrAST
-  | NandAST
-  | Xor1AST
-  | Xor2AST
-  | Nxor1AST
-  | Nxor2AST
-  | ImpAST
-  | Nimp1AST
-  | Nimp2AST
-  | Equ1AST
-  | Equ2AST
-  | Nequ1AST
-  | Nequ2AST
-  | AndpAST
-  | AndnAST
-  | OrpAST
-  | OrnAST
-  | Xorp1AST
-  | Xorp2AST
-  | Xorn1AST
-  | Xorn2AST
-  | ImppAST
-  | Impn1AST
-  | Impn2AST
-  | Equp1AST
-  | Equp2AST
-  | Equn1AST
-  | Equn2AST
-  | Ite1AST
-  | Ite2AST
-  | Itep1AST
-  | Itep2AST
-  | Iten1AST
-  | Iten2AST
-  | Nite1AST
-  | Nite2AST
+  | EqreAST | EqtrAST | EqcoAST | EqcpAST
+  | AndAST | NorAST | OrAST | NandAST
+  | Xor1AST | Xor2AST | Nxor1AST | Nxor2AST
+  | ImpAST | Nimp1AST | Nimp2AST
+  | Equ1AST | Equ2AST | Nequ1AST | Nequ2AST
+  | AndpAST | AndnAST | OrpAST | OrnAST
+  | Xorp1AST | Xorp2AST | Xorn1AST | Xorn2AST
+  | ImppAST | Impn1AST | Impn2AST
+  | Equp1AST | Equp2AST | Equn1AST | Equn2AST
+  | Ite1AST | Ite2AST | Itep1AST | Itep2AST 
+  | Iten1AST | Iten2AST | Nite1AST | Nite2AST
   | ConndefAST
-  | AndsimpAST
-  | OrsimpAST
-  | NotsimpAST
-  | ImpsimpAST
-  | EqsimpAST
-  | BoolsimpAST
+  | AndsimpAST | OrsimpAST | NotsimpAST | ImpsimpAST
+  | EqsimpAST | BoolsimpAST
   | AcisimpAST
-  | ItesimpAST
-  | EqualsimpAST
+  | ItesimpAST | EqualsimpAST
   | DistelimAST
-  | LageAST
-  | LiageAST
-  | LataAST
-  | LadeAST
-  | DivsimpAST
-  | ProdsimpAST
-  | UminussimpAST
-  | MinussimpAST
-  | SumsimpAST
-  | CompsimpAST
-  | LarweqAST
-  | ArithpolynormAST
-  | LiaRewriteAST
-  | LamulposAST
-  | LamulnegAST
+  | LageAST | LiageAST | LataAST | LadeAST
+  | DivsimpAST | ProdsimpAST | UminussimpAST | MinussimpAST
+  | SumsimpAST | CompsimpAST
+  | LarweqAST | ArithpolynormAST | LiaRewriteAST | LamulposAST | LamulnegAST
   | BindAST
   | FinsAST
   | QcnfAST
   | AnchorAST
-  | AllsimpAST
-  | RarerewriteAST
+  | AllsimpAST | RarerewriteAST
   | BfunElimAST
   | IteIntroAST
-  | SameAST
-  | ContAST
+  | SameAST | ContAST
   | HoleAST
-  | WeakenAST
-  | FlattenAST
-  | DischargeAST
-  | SubproofAST of certif
+  | WeakenAST | FlattenAST
+  | DischargeAST | SubproofAST of certif
 and step = id * rule * clause * params * args
 and certif = step list
 
@@ -164,26 +94,6 @@ let get_cl (i : id) (c : certif) : clause option =
   match (get_step i c) with
   | Some (_, _, c, _, _) -> Some c
   | None -> None
-
-(* We will use an option type that can pass a string to print in 
-   the none case
-type 'a optstring =
-  | Some of 'a
-  | None of string
-
-let bind o f s =
-  match o with
-  | Some x -> f x
-  | None s' -> None (s^s')
-
-let ( >>= ) o f s = bind o f s
-
-(* Return the clause corresponding to the id from a certif *)
-let rec get_cl (i : id) (c : certif) : clause optstring = 
-  match c with
-  | (i', r, c, p, a) :: t -> if i = i' then Some c else get_cl i t
-  | [] -> None ("|get_cl: couldn't find "^i^"|")*)
-
 
 
 (* List Utilities *)
@@ -248,9 +158,6 @@ let rec process_term (x: bool * SmtAtom.Form.atom_form_lit) : SmtAtom.Form.t =
   try (Form.lit_of_atom_form_lit rf x) with
   | Form.NotWellTyped frm -> raise (Debug ("| process_term: formula "^
                         (Form.pform_to_string frm)^" is not well-typed |"))
-
-(* term |-> bool * SmtAtom.Form.atom_form_lit |-> SmtAtom.Form.t *)
-
 and process_term_aux (t : term) : bool * SmtAtom.Form.atom_form_lit (* option *) =
   let process (t : term) : (bool * SmtAtom.Form.t) =
     let decl, t' = process_term_aux t in
@@ -2990,11 +2897,6 @@ let repeat (x : 'a) (n : int) : 'a list =
     | n -> repeat' x (n-1) (x :: acc)
   in
   repeat' x n []*)
-(* returns true if the list has at least one pair of duplicates *)
-let rec exists_dup (xs : 'a list) : bool =
-  match xs with
-  | h :: t -> if List.exists ((=) h) t then true else exists_dup t
-  | [] -> false
 (* Returns true if s1 is non-empty and s2 is a prefix of s1 *)
 let compare_sub (s1 : string) (s2 : string) : bool =
       let l2 = String.length s2 in
@@ -3079,6 +2981,7 @@ let generate_acisimp_subproof (asmpi : id) (asmp: term) (conc : term) : certif =
   *)
   | x, And xs ->
     let steps, ids = 
+      if x = True then [], [asmpi] else
       (match List.mem True xs with
       | true -> let ti = generate_id () in
                 let tstep = (ti, TrueAST, [True], [], []) in
@@ -3290,209 +3193,22 @@ let process_simplify (c : certif) : certif =
                     (generate_id (), ResoAST, [lhs], [wi; fi], [])] in
          process_simplify_aux (List.rev_append (simplify_to_subproof i a2bi b2ai lhs rhs a2b b2a) acc) tl
        (* T ^ ... ^ T <-> T *)
-       | [Eq ((And xs as lhs), (True as rhs))] when (List.for_all ((=) True) xs) ->
-         (* T ^ T <-> T
-            LTR:
-            --true
-            T
-          *)          
-         let a2b = [(generate_id (), TrueAST, [True], [], [])] in
-         (*
-            RTL: (note that and_neg would prove (T ^ T, ~T, ~T) but repeats
-                  are removed in SMTCoq's representation)
-            ---------andn   --asmp
-            T ^ T, ~T          T     
-            --------------------res
-                    T ^ T
-         *)
-         let b2ai = generate_id () in
-         let andn_id = generate_id () in
-         let b2a = [(andn_id, AndnAST, [lhs; Not True], [], []);
-                    (generate_id (), ResoAST, [lhs], [andn_id; b2ai], [])]
-                     in
-         process_simplify_aux (List.rev_append (simplify_to_subproof i (generate_id ()) b2ai lhs rhs a2b b2a) acc) tl         
-       (* x_1 ^ ... ^ x_n <-> x_1 ^ ... ^ x_n', RHS has all T removed *)
-       | [Eq ((And xs as lhs), (And ys as rhs))] when ((List.exists ((=) True) xs) 
-            && not (List.exists ((=) True) ys)) ->
-          (* x ^ y ^ T <-> x ^ y
-             LTR:
-             ---------asmp  ---------------andp  ---------asmp ---------------andp
-             x ^ y ^ T      ~(x ^ y ^ T), x      x ^ y ^ T     ~(x ^ y ^ T), y
-             ------------------------------res   -----------------------------res    -------------andn
-                             x                                 y                     x ^ y, ~x, ~y
-                             ---------------------------------------------------------------------res
-                                                            x ^ y
-          *)
-          let a2bi = generate_id () in
-          (* for each y in to_uniq(ys),
-               find index ind of first occurrence of y in xs and return
-                1. (id1', AndpAST, [Not lhs; y], [], [ind]), (id2', ResoAST, [y], [id1'; a2bi], []), 
-                2. id2'
-                3. ~y
-                where id1' and id2' are new ids *)
-          let c1, proj_ids1, projnegl1 = List.fold_left 
-            (fun (s, i, n) y ->
-               let ind = string_of_int (findi (term_eq y) xs) in
-               let id1' = generate_id () in
-               let id2' = generate_id () in
-               ((id1', AndpAST, [Not lhs; y], [], [ind]) :: (id2', ResoAST, [y], [a2bi; id1'], []) :: s,
-                id2' :: i,
-                Not y :: n))
-              ([], [], []) (to_uniq (=) ys) in
-          let andni = generate_id () in
-          let a2b = c1 @ 
-                    [(andni, AndnAST, rhs :: projnegl1, [], []);
-                     (generate_id (), ResoAST, [rhs], andni :: proj_ids1, [])] in
-          (*
-             RTL:
-             -----asmp  -----------andp   -----asmp   -----------andp
-             x ^ y      ~(x ^ y), x       x ^ y       ~(x ^ y), y    
-             ----------------------res    -----------------------res ---true  ---------------------andn
-                        x                             y               T       x ^ y ^ T, ~x, ~y, ~T
-               ------------------------------------------------------------------------------------res
-                                                      x ^ y ^ T
-          *)
-          let b2ai = generate_id () in
-          let ti = generate_id () in
-          (* for each x in to_uniq(xs) except x = T, 
-              find index ind of first occurrence of x in ys and return
-              1. (id1', AndpAST, [Not rhs; x], [], [ind]) :: (id2', ResoAST, [x], [b2ai; id1'], []])
-              2. id2'
-              3. ~x
-              where id1' and id2' are new ids *)
-          let c2, proj_ids2, projnegl2 = List.fold_left 
-            (fun (s, i, n) x ->
-              if x = True then (s, i, n)
-              else
-                let ind = string_of_int (findi (term_eq x) ys) in
-                let id1' = generate_id () in
-                let id2' = generate_id () in
-                ((id1', AndpAST, [Not rhs; x], [], [ind]) :: (id2', ResoAST, [x], [b2ai; id1'], []) :: s,
-                 id2' :: i,
-                 Not x :: n))
-            ([], [], []) (to_uniq (=) xs) in
-          let andni = generate_id () in
-          let b2a = c2 @
-                    [(ti, TrueAST, [True], [], []);
-                     (andni, AndnAST, lhs :: Not True :: projnegl2, [], []);
-                     (generate_id (), ResoAST, [lhs], andni :: ti :: proj_ids2, [])] in
-          process_simplify_aux (List.rev_append (simplify_to_subproof i a2bi b2ai lhs rhs a2b b2a) acc) tl
-       (* x_1 ^ ... ^ x_n <-> x_1 ^ ... ^ x_n', RHS has all repeated literals removed *)
-       | [Eq ((And xs as lhs), (And ys as rhs))] when (exists_dup xs) && not (exists_dup ys) ->
-          (* x ^ y ^ x <-> x ^ y
-             LTR:
-             ---------asmp ----------------andp ---------asmp  ----------------andp
-             x ^ y ^ x     ~(x ^ y ^ x), x      x ^ y ^ x      ~(x ^ y ^ x), y    
-             ------------------------------res  -------------------------------res    -------------andn
-                           x                                   y                      x ^ y, ~x, ~y
-                           ------------------------------------------------------------------------res
-                                                            x ^ y
-          *)
-          let a2bi = generate_id () in
-          (* for each y in to_uniq(ys),
-               find index ind of first occurrence of y in xs and return
-                1. (id1', AndpAST, [Not lhs; y], [], [ind]) :: (id2', ResoAST, [y], [a2bi; id1'], [])
-                2. id2'
-                3. ~y 
-                where id1' and id2' are new ids *)
-          let c1, proj_ids1, projnegl1 = List.fold_left
-            (fun (s, i, n) y -> 
-              let ind = string_of_int (findi (term_eq y) xs) in
-              let id1' = generate_id () in
-              let id2' = generate_id () in
-              ((id1', AndpAST, [Not lhs; y], [], [ind]) :: (id2', ResoAST, [y], [a2bi; id1'], []) :: s,
-               id2' :: i,
-               Not y :: n))
-              ([], [], []) (to_uniq (=) ys) in
-          let andni = generate_id () in
-          let a2b = c1 @
-                    [(andni, AndnAST, rhs :: projnegl1, [], []);
-                     (generate_id (), ResoAST, [rhs], andni :: proj_ids1, [])] in
-          (*
-             RTL: Note that andn would project the repeated literals (another ~x here), but 
-                  SMTCoq's representation would remove repeats
-             -----asmp  -------------andp -----asmp   -------------andp
-             x ^ y       ~(x ^ y), x      x ^ y        ~(x ^ y), y    
-             ------------------------res  -------------------------res  -----------------andn
-                        x                             y                 x ^ y ^ x, ~x, ~y
-                        -----------------------------------------------------------------res
-                                                      x ^ y ^ x
-          *)
-          let b2ai = generate_id () in
-          (* for each y in to_uniq(ys)
-               find index ind of first occurrence of y in ys and return
-                1. (id1', AndpAST, [Not rhs; y], [], [ind]) :: (id2', ResoAST, [y], [b2ai; id1'], [])
-                2. id2'
-                3. ~x 
-                where id1' and id2' are new ids *)
-          let c2, proj_ids2, projnegl2 = List.fold_left 
-            (fun (s, i, n) y ->
-              let ind = string_of_int (findi (term_eq y) ys) in
-              let id1' = generate_id () in
-              let id2' = generate_id () in
-                ((id1', AndpAST, [Not rhs; y], [], [ind]) :: (id2', ResoAST, [y], [b2ai; id1'], []) :: s,
-                 id2' :: i,
-                 Not y :: n))
-            ([], [], []) (to_uniq (=) ys) in
-          let andni = generate_id () in
-          let b2a = c2 @
-                    [(andni, AndnAST, lhs :: projnegl2, [], []);
-                     (generate_id (), ResoAST, [lhs], andni :: proj_ids2, [])] in
-          process_simplify_aux (List.rev_append (simplify_to_subproof i a2bi b2ai lhs rhs a2b b2a) acc) tl
-       (* x_1 ^ ... ^ x_n <-> x_i, RHS has all repeated literals removed (singleton `and` case) *)
-       | [Eq ((And xs as lhs), x)] ->
-         (* x ^ ... ^ x <-> x
-            LTR:
-            -----------asmp ----------------andp
-            x ^ ... ^ x     ~(x ^ ... ^ x), x   
-            ------------------------------res
-                          x
-         *)
+       (* x_1 ^ ... ^ x_n <-> x_1 ^ ... ^ x_n', RHS has all T removed. *)
+       (* x_1 ^ ... ^ x_n <-> x_1 ^ ... ^ x_n', RHS has all repeated literals removed. *)
+       (* x_1 ^ ... ^ x_n <-> x_i, RHS has all repeated literals removed (singleton `and` case). *)
+       | [Eq ((And _ as lhs), rhs)] ->
          let a2bi = generate_id () in
-         let andpi = generate_id () in
-         let a2b = [(andpi, AndpAST, [Not lhs; x], [], ["0"]);
-                    (generate_id (), ResoAST, [x], [a2bi; andpi], [])] in
-         (*
-            RTL: Note that andn would project the repeated literals (another ~x here), but 
-                 SMTCoq's representation would remove repeats
-            ---asmp  ---------------andn
-             x       x ^ ... ^ x, ~x    
-            ------------------------res 
-                  x ^ ... ^ x
-         *)
          let b2ai = generate_id () in
-         let andni = generate_id () in
-         let b2a = [(andni, AndnAST, [lhs; Not x], [], []);
-                    (generate_id (), ResoAST, [lhs], [b2ai; andni], [])] in
-         process_simplify_aux (List.rev_append (simplify_to_subproof i a2bi b2ai lhs x a2b b2a) acc) tl
+         let a2b = generate_acisimp_subproof a2bi lhs rhs in
+         let b2a = generate_acisimp_subproof b2ai rhs lhs in
+         process_simplify_aux (List.rev_append (simplify_to_subproof i a2bi b2ai lhs rhs a2b b2a) acc) tl
        | [Eq _] -> raise (Debug ("| process_simplify: unexpected form of equivalence for and_simplify at id "^i^" |"))
        | _ -> raise (Debug ("| process_simplify: expecting and_simplify to derive a singleton equivalence at id "^i^" |")))
   (* x_1 v ... v x_n <-> y *)
   | (i, OrsimpAST, cl, p, a) :: tl ->
       (match (get_expr_cl cl) with
-       (* x_1 v ... T ... x_n <-> T *)
-       | [Eq ((Or xs as lhs), (True as rhs))] when (List.exists ((=) True) xs) ->
-         (* x v T <-> T
-            LTR:
-            --true
-            T
-         *)
-         let a2b = [(generate_id (), TrueAST, [rhs], [], [])] in
-         let orn_id = generate_id () in
-         (*
-            RTL:
-            --asmp   -----------orn
-            T        (x v T), ~T
-            --------------------res
-                   x v T
-         *)
-         let b2ai = generate_id () in
-         let orn_a = string_of_int (findi (term_eq True) xs) in
-         let b2a = [(orn_id, OrnAST, [lhs; Not True], [], [orn_a]);
-                    (generate_id (), ResoAST, [lhs], [b2ai; orn_id], [])] in
-         process_simplify_aux (List.rev_append (simplify_to_subproof i (generate_id ()) b2ai lhs rhs a2b b2a) acc) tl
       (* x_1 v ... x_i ... x_j ... x_n <-> T, if x_i = ~x_j *)
-      | [Eq ((Or xs as lhs), (True as rhs))] when 
+      | [Eq ((Or xs as lhs), (True as rhs))] when
          (List.exists (fun x -> (List.exists (fun y -> neg_mod_dneg_symm y x) xs)) xs) ->
          (* x v ~x <-> T
             LTR:
@@ -3515,150 +3231,16 @@ let process_simplify (c : certif) : certif =
          let b2a = [(orn_id1, OrnAST, [lhs; Not x], [], [x_id]);
                     (orn_id2, OrnAST, [lhs; x], [], [nx_id]);
                     (generate_id (), ResoAST, [lhs], [orn_id1; orn_id2], [])] in
-         process_simplify_aux (List.rev_append (simplify_to_subproof i (generate_id ()) (generate_id ()) lhs rhs a2b b2a) acc) tl      
+         process_simplify_aux (List.rev_append (simplify_to_subproof i (generate_id ()) (generate_id ()) lhs rhs a2b b2a) acc) tl
+       (* x_1 v ... T ... x_n <-> T *)
        (* F v ... v F <-> F *)
-       | [Eq ((Or xs as lhs), (False as rhs))] when (List.for_all ((=) False) xs) ->
-          (* F v F <-> F
-             LTR: (Note that or_pos would derive another F but SMTCoq would only store one F)
-             -----asmp  -----------orp
-             F v F      ~(F v F), F
-             ----------------------res
-                        F
-          *)
+       (* x_1 v ... v x_n <-> x_1 v ... x_n', RHS has all F removed. *)
+       (* x_1 v ... v x_n <-> x_1 v ... x_n', RHS has all repeated literals removed. *)
+       | [Eq ((Or _ as lhs), rhs)] ->
            let a2bi = generate_id () in
-           let orp_id = generate_id () in
-           let a2b = [(orp_id, OrpAST, [Not lhs; False], [],[]);
-                      (generate_id (), ResoAST, [rhs], [orp_id; a2bi], [])] in
-          (*
-             RTL:
-             --asmp   ---------orn
-             F        F v F, ~F
-             ------------------res
-                    F v F
-          *)
            let b2ai = generate_id () in
-           let orn_id = generate_id () in
-           let b2a = [(orn_id, OrnAST, (lhs :: [Not rhs]), [], [string_of_int 0]);
-                      (generate_id (), ResoAST, [lhs], [orn_id; b2ai], [])] in
-           process_simplify_aux (List.rev_append (simplify_to_subproof i a2bi b2ai lhs rhs a2b b2a) acc) tl
-       (* x_1 v ... v x_n <-> x_1 v ... x_n', RHS has all F removed *)
-       | [Eq ((Or xs as lhs), (Or ys as rhs))] when ((List.exists ((=) False) xs) 
-            && not (List.exists ((=) False) ys)) ->
-          (* x v y v F <-> x v y
-             LTR:
-             ---------asmp  ---------------------orp  --false
-             x v y v F      ~(x v y v F), x, y, F     ~F
-             --------------------------------------------res  ---------orn   ---------orn
-                                 x, y                          x v y, ~x      x v y, ~y
-                                 ------------------------------------------------------res
-                                                         x v y
-          *)
-           let a2bi = generate_id () in
-           let orpi = generate_id () in
-           let resi = generate_id () in
-           let fi = generate_id () in
-           (* for each y in to_uniq(ys), return
-              find index ind of first occurrence of y in ys and return
-              1. fresh id i'
-              2. (i', OrnAST, [rhs; Not y], [], [ind]) *)
-           let ornis, orns = List.fold_left
-            (fun (i, r) y ->
-               let i' = generate_id () in
-               let ind = string_of_int (findi (term_eq y) ys) in
-               i' :: i,
-               (i', OrnAST, [rhs; Not y], [], [ind]) :: r)
-            ([], []) (to_uniq (=) ys) in
-            (* xs' = xs - False *)
-            let xs' = remove False xs in
-            let a2b = [(orpi, OrpAST, Not lhs :: xs, [], []);
-                       (fi, FalsAST, [Not False], [], []);
-                       (resi, ResoAST, xs', [a2bi; orpi; fi], [])] @ 
-                      orns @
-                      [(generate_id (), ResoAST, [rhs], resi :: ornis, [])] in
-          (*
-            RTL:
-            -----asmp   --------------orp
-            x v y       ~(x v y), x, y
-            --------------------------res   ---------------orn   ---------------orn
-                        x,y                 (x v y v F), ~x      (x v y v F), ~y
-                        --------------------------------------------------------res
-                                                   x v y v F
-          *)
-           let b2ai = generate_id () in
-           let orpi = generate_id () in
-           let resi = generate_id () in
-           (* for each y in to_uniq(ys),
-                find index ind of first occurrence of y in xs and return
-                 1. (id', OrnAST, [lhs; ~y], [], [ind]), where id' is a new id
-                 2. id' *)
-           let c, proj_ids = List.fold_left 
-             (fun (s, i) y -> 
-               let ind = string_of_int (findi (term_eq y) xs) in
-               let id' = generate_id () in
-               ((id', OrnAST, [lhs; Not y], [], [ind]) :: s,
-                id' :: i))
-             ([], []) (to_uniq (=) ys) in
-           let b2a = [(orpi, OrpAST, Not rhs :: (to_uniq (=) ys), [], []);
-                      (resi, ResoAST, ys, [b2ai; orpi], [])] @
-                     c @
-                     [(generate_id (), ResoAST, [lhs], resi :: proj_ids, [])] in
-           process_simplify_aux (List.rev_append (simplify_to_subproof i a2bi b2ai lhs rhs a2b b2a) acc) tl
-       (* x_1 v ... v x_n <-> x_1 v ... x_n', RHS has all repeated literals removed *)
-       | [Eq ((Or xs as lhs), (Or ys as rhs))] when (exists_dup xs) && not (exists_dup ys) ->
-          (* x v y v x <-> x v y
-             LTR: Duplicates are removed in orp by SMTCoq's representation
-             ---------asmp ------------------orp
-             x v y v x     ~(x v y v x), x, y
-             --------------------------------res   ---------orn   ---------orn
-                            x, y                   x v y, ~x      x v y, ~y
-                            -----------------------------------------------res
-                                                x v y
-          *)
-           let a2bi = generate_id () in
-           let orpi = generate_id () in
-           let resi = generate_id () in
-           (* for each y in to_uniq(ys),
-                find index ind of first occurrence of y in ys and return
-                 1. (id', OrnAST, [rhs; ~y], [], [ind]), where id' is a new id
-                 2. id' *)
-                 let c, proj_ids = List.fold_left 
-                 (fun (s, i) y -> 
-                   let ind = string_of_int (findi (term_eq y) xs) in
-                   let id' = generate_id () in
-                   ((id', OrnAST, [rhs; Not y], [], [ind]) :: s,
-                    id' :: i))
-                 ([], []) (to_uniq (=) ys) in
-           let a2b = [(orpi, OrpAST, Not lhs :: ys, [], []);
-                      (resi, ResoAST, ys, [a2bi; orpi], [])] @
-                     c @
-                     [(generate_id (), ResoAST, [lhs], resi :: proj_ids, [])] in
-          (*
-             RTL:
-             -----asmp  --------------orp
-             x v y      ~(x v y), x, y
-             -------------------------res ---------------orn   ---------------orn
-                        x,y               (x v y v x), ~x      (x v y v x), ~y
-                        ------------------------------------------------------res
-                                             x v y v x
-          *)           
-           let b2ai = generate_id () in
-           let orpi = generate_id () in
-           let resi = generate_id () in
-           (* for each y in ys,
-               find index ind of first occurrence of y in xs and return
-                1. (id', OrnAST, [lhs; Not y], [], [ind]), where id' is a new id
-                2. id' *)
-           let c, proj_ids = List.fold_left 
-            (fun (s,i) y -> 
-              let ind = string_of_int (findi (term_eq y) xs) in
-              let id' = generate_id () in
-              ((id', OrnAST, [lhs; Not y], [], [ind]) :: s,
-               id' :: i))
-              ([], []) ys in
-           let b2a = [(orpi, OrpAST, Not rhs :: ys, [], []);
-                      (resi, ResoAST, ys, [b2ai; orpi], [])] @ 
-                     c @
-                     [(generate_id (), ResoAST, [lhs], resi :: proj_ids, [])] in 
+           let a2b = generate_acisimp_subproof a2bi lhs rhs in
+           let b2a = generate_acisimp_subproof b2ai rhs lhs in
            process_simplify_aux (List.rev_append (simplify_to_subproof i a2bi b2ai lhs rhs a2b b2a) acc) tl
        | [Eq _] -> raise (Debug ("| process_simplify: unexpected form of equivalence for or_simplify at id "^i^" |"))
        | _ -> raise (Debug ("| process_simplify: expecting or_simplify to derive a singleton equivalence at id "^i^" |")))
