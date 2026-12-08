@@ -1,0 +1,6 @@
+(set-logic UFLIA)
+(declare-fun x () Bool)
+(declare-fun y () Bool)
+(assert (not (= (or x false y) (or x y))))
+(check-sat)
+(exit)

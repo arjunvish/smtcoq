@@ -1,0 +1,3 @@
+(assume h1 (not (= (and y y) y)))
+(step t2 (cl (= (and y y) y)) :rule aci_simp)
+(step t3 (cl) :rule resolution :premises (h1 t2))
