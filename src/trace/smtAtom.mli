@@ -18,6 +18,7 @@ type cop =
    | CO_xH
    | CO_Z0
    | CO_BV of bool list
+   | CO_bool of bool
 
 type uop =
    | UO_xO
@@ -185,6 +186,7 @@ module Atom :
       val mk_bvnot : reify_tbl -> ?declare:bool -> int -> t -> t
       val mk_bvneg : reify_tbl -> ?declare:bool -> int -> t -> t
       val mk_bvconst : reify_tbl -> bool list -> t
+      val mk_bool : reify_tbl -> ?declare:bool -> bool -> t
       val mk_bvextr : reify_tbl -> ?declare:bool -> i:int -> n:int -> s:int -> t -> t
       val mk_bvzextn : reify_tbl -> ?declare:bool -> s:int -> n:int -> t -> t
       val mk_bvsextn : reify_tbl -> ?declare:bool -> s:int -> n:int -> t -> t

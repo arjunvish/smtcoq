@@ -38,6 +38,7 @@ type cop =
    | CO_xH
    | CO_Z0
    | CO_BV of bool list
+   | CO_bool of bool
 
 type uop =
    | UO_xO
@@ -113,16 +114,19 @@ module Op =
       | CO_xH -> Lazy.force cCO_xH
       | CO_Z0 -> Lazy.force cCO_Z0
       | CO_BV bv -> mklApp cCO_BV [|mk_bv_list bv; mkN (List.length bv)|]
+      | CO_bool b -> mklApp cCO_bool [|mkBool b|]
 
     let c_type_of = function
       | CO_xH -> SmtBtype.Tpositive
       | CO_Z0 -> SmtBtype.TZ
       | CO_BV bv -> SmtBtype.TBV (List.length bv)
+      | CO_bool _ -> SmtBtype.Tbool
 
     let interp_cop = function
       | CO_xH -> Lazy.force cxH
       | CO_Z0 -> Lazy.force cZ0
       | CO_BV bv -> mklApp cof_bits [|mk_bv_list bv|]
+      | CO_bool b -> mkBool b
 
     let u_to_coq = function
       | UO_xO -> Lazy.force cUO_xO
@@ -413,12 +417,14 @@ module Op =
       | CO_BV bv1, CO_BV bv2 ->
         (try List.for_all2 (=) bv1 bv2 with
          | Invalid_argument _ -> false)
+      | CO_bool b1, CO_bool b2 -> b1 = b2
       | _ -> op1 == op2
 
     let c_hash = function
       | CO_xH -> 1
       | CO_Z0 -> 2
       | CO_BV l -> 3 + (List.fold_left (fun acc b -> if b then 2*acc+1 else 2*acc) 0 l)
+      | CO_bool b -> if b then 4 else 5
 
     let u_equal op1 op2 =
       match op1,op2 with
@@ -515,6 +521,7 @@ module Op =
     let logic_of_cop = function
       | CO_xH | CO_Z0 -> SL.singleton LLia
       | CO_BV _ -> SL.singleton LBitvectors
+      | CO_bool _ -> SL.singleton LUF
 
     let logic_of_uop = function
       | UO_xO | UO_xI
@@ -700,7 +707,7 @@ module Atom =
          (match c with
           | CO_xH -> 1
           | CO_Z0 -> 0
-          | CO_BV _ -> assert false)
+          | CO_BV _ | CO_bool _ -> assert false)
       | Auop (op,h) ->
          (match op with
           | UO_xO -> 2*(compute_hint h)
@@ -734,6 +741,7 @@ module Atom =
 
       and to_smt_atom ?(debug=false) = function
         | Acop (CO_BV bv) -> if List.length bv = 0 then CoqInterface.error "Empty bit-vectors are not valid in SMT" else Format.fprintf fmt "#b%a" bv_to_smt bv
+        | Acop (CO_bool b) -> Format.fprintf fmt "%s" (if b then "true" else "false")
         | Acop _ as a -> to_smt_int fmt (compute_int a)
         | Auop (op,h) -> to_smt_uop op h
         | Abop (op,h1,h2) -> to_smt_bop op h1 h2
@@ -834,7 +842,8 @@ module Atom =
       match t with
       | Acop CO_xH -> "1"
       | Acop CO_Z0 -> "0"
-      | Acop (CO_BV _) -> "BV" 
+      | Acop (CO_BV _) -> "BV"
+      | Acop (CO_bool b) -> if b then "true" else "false"
       | Auop (UO_xO, a) -> "2*"^(to_string_aux (atom a))
       | Auop (UO_xI, a) -> "(2*"^(to_string_aux (atom a))^")+1"
       | Auop (UO_Zpos, a) -> "+"^(to_string_aux (atom a))
@@ -1617,6 +1626,7 @@ module Atom =
     let mk_bvnot reify ?declare:(decl=true) s = mk_unop ~declare:decl (UO_BVnot s) reify
     let mk_bvneg reify ?declare:(decl=true) s = mk_unop ~declare:decl (UO_BVneg s) reify
     let mk_bvconst reify bool_list = get reify (Acop (CO_BV bool_list))
+    let mk_bool reify ?declare:(decl=true) b = get ~declare:decl reify (Acop (CO_bool b))
     let mk_select reify ?declare:(decl=true) ti te = mk_binop ~declare:decl (BO_select (ti, te)) reify
     let mk_diffarray reify ?declare:(decl=true) ti te = mk_binop ~declare:decl (BO_diffarray (ti, te)) reify
     let mk_store reify ?declare:(decl=true) ti te = mk_terop ~declare:decl (TO_store (ti, te)) reify

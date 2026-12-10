@@ -154,6 +154,17 @@ let rec process_vars (vs : (string * typ) list) : (string * SmtBtype.btype) list
                     add_qvar s t'; (s, t') :: process_vars tl
   | [] -> []
 
+(* For true/false constants that need to be parsed as atoms - for example
+   in a distinct or in a function application. A non-trivial Boolean formula 
+   (e.g. `and`/`or`/`not`) used this way still has no Atom-level
+   representation. *)
+let atomize_term_arg ((decl, t) : bool * SmtAtom.Form.atom_form_lit) : bool * SmtAtom.Atom.t =
+  match t with
+  | Form.Atom h -> decl, h
+  | Form.Form (Fapp (Ftrue, _)) -> decl, Atom.mk_bool ra ~declare:decl true
+  | Form.Form (Fapp (Ffalse, _)) -> decl, Atom.mk_bool ra ~declare:decl false
+  | _ -> assert false
+
 let rec process_term (x: bool * SmtAtom.Form.atom_form_lit) : SmtAtom.Form.t =
   try (Form.lit_of_atom_form_lit rf x) with
   | Form.NotWellTyped frm -> raise (Debug ("| process_term: formula "^
@@ -215,16 +226,12 @@ and process_term_aux (t : term) : bool * SmtAtom.Form.atom_form_lit (* option *)
                                     [|Form.lit_of_atom_form_lit rf (decl1, t1); 
                                       Form.lit_of_atom_form_lit rf (decl2, t2)|])))
   | Dist ts -> let ts' = List.map process_term_aux ts in
-               let args = List.map (fun x -> match x with
-                           | decl, Form.Atom h -> (decl, h)
-                           | _ -> assert false) ts' in
+               let args = List.map atomize_term_arg ts' in
                let dl, l = list_dec args in
                let arr = Array.of_list l in
                dl, Form.Atom (Atom.mk_distinct ra ~declare:dl (Atom.type_of arr.(0)) arr)
   | App (f, ts) -> let ts' = List.map process_term_aux ts in
-                   let args = List.map (fun x -> match x with
-                               | decl, Form.Atom h -> (decl, h)
-                               | _ -> assert false) ts' in
+                   let args = List.map atomize_term_arg ts' in
       (match find_opt_qvar f with
       | Some bt -> let op = dummy_indexed_op (Rel_name f) [||] bt in
                    false, Form.Atom (Atom.get ~declare:false ra (Aapp (op, Array.of_list (snd (list_dec args))))) 

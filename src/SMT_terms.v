@@ -729,7 +729,11 @@ Module Atom.
   Inductive cop : Type :=
    | CO_xH
    | CO_Z0
-   | CO_BV (_: list bool) (_ :N).
+   | CO_BV (_: list bool) (_ :N)
+   (* Added by Claude to allow (f b ...) and (distinct b ...) where 
+      f is a function application and b is a bool constant represented
+      as an atom *)
+   | CO_bool (_ : bool).
 
   Inductive unop : Type :=
    | UO_xO
@@ -793,6 +797,7 @@ Module Atom.
    | CO_xH, CO_xH
    | CO_Z0, CO_Z0 => true
    | CO_BV bv s, CO_BV bv' s' => N.eqb s s' && RAWBITVECTOR_LIST.beq_list bv bv'
+   | CO_bool b, CO_bool b' => Bool.eqb b b'
    | _,_ => false
    end.
 
@@ -876,6 +881,9 @@ Module Atom.
       intros. rewrite andb_true_iff in H. destruct H as (Ha, Hb).
         apply N.eqb_eq in Ha. rewrite RAWBITVECTOR_LIST.List_eq in Hb.
         now rewrite Ha, Hb.
+    apply iff_reflect. rewrite Bool.eqb_true_iff. split; intro H.
+      now inversion H.
+      now rewrite H.
   Qed.
 
   Lemma reflect_uop_eqb : forall o1 o2, reflect (o1 = o2) (uop_eqb o1 o2).
@@ -1062,6 +1070,7 @@ Qed.
         | CO_xH => Typ.Tpositive
         | CO_Z0 => Typ.TZ
         | CO_BV _ s => Typ.TBV s
+        | CO_bool _ => Typ.Tbool
         end.
 
       Definition typ_uop o :=
@@ -1211,6 +1220,7 @@ Qed.
         exists Typ.Tpositive; auto with smtcoq_core.
         exists Typ.TZ; auto with smtcoq_core.
         exists (Typ.TBV n); now rewrite N.eqb_refl.
+        exists Typ.Tbool; auto with smtcoq_core.
         (* Unary operators *)
         destruct op; simpl;
         (case (Typ.eqb (get_type h) Typ.Tpositive)).
@@ -1488,6 +1498,7 @@ Qed.
         | CO_xH => Bval Typ.Tpositive xH
         | CO_Z0 => Bval Typ.TZ Z0
         | CO_BV bv s => Bval (Typ.TBV s) (BITVECTOR_LIST._of_bits bv s)
+        | CO_bool b => Bval Typ.Tbool b
         end.
 
       Definition interp_uop o :=
@@ -1720,10 +1731,11 @@ Qed.
       Proof.
         intros [op|op h|op h1 h2|op h1 h2 h3|op ha|f l]; simpl.
         (* Constants *)
-        destruct op as [ | |l n]; intros [ | i | | | |size]; simpl; try discriminate.
+        destruct op as [ | |l n|b]; intros [ | i | | | |size]; simpl; try discriminate.
         exists 1%positive; auto.
         exists 0%Z; auto.
         intros H. exists (BITVECTOR_LIST._of_bits l size). unfold is_true in H. rewrite N.eqb_eq in H. now rewrite H.
+        exists b; auto.
         (* Unary operators *)
         destruct op as [ | | | | |n n0|n|n|n n0 n1|n n0|n n0]; intros [ | ind| | | |size];
         simpl; try discriminate; try rewrite Typ.eqb_spec;
@@ -2081,6 +2093,7 @@ Qed.
         discriminate (H Typ.Tpositive).
         discriminate (H Typ.TZ).
         specialize (H (Typ.TBV n)). simpl in H. rewrite N.eqb_refl in H. now contradict H.
+        discriminate (H Typ.Tbool).
         (* Unary operators *)
         destruct op; simpl; intro H; destruct (check_aux_interp_hatom h) as [v Hv];
           rewrite Hv; simpl; rewrite Typ.neq_cast;
@@ -2436,10 +2449,11 @@ Qed.
         intros h Hh a IH; generalize (wf_t_i h Hh).
         case (t_atom.[h]); simpl.
         (* Constants *)
-        intros [ | | ] _; simpl.
+        intros [ | | l n | b] _; simpl.
         exists 1%positive; auto.
         exists 0%Z; auto.
         exists (BITVECTOR_LIST._of_bits l n); auto.
+        exists b; auto.
         (* Unary operators *)
 
         intros [ | | | | | | | | i0 n0 n1| n i0| n i0] i H;
@@ -2705,6 +2719,7 @@ Register Atom.Tval as SMTCoq.SMT_terms.Atom.Tval.
 Register Atom.CO_xH as SMTCoq.SMT_terms.Atom.CO_xH.
 Register Atom.CO_Z0 as SMTCoq.SMT_terms.Atom.CO_Z0.
 Register Atom.CO_BV as SMTCoq.SMT_terms.Atom.CO_BV.
+Register Atom.CO_bool as SMTCoq.SMT_terms.Atom.CO_bool.
 Register Atom.UO_xO as SMTCoq.SMT_terms.Atom.UO_xO.
 Register Atom.UO_xI as SMTCoq.SMT_terms.Atom.UO_xI.
 Register Atom.UO_Zpos as SMTCoq.SMT_terms.Atom.UO_Zpos.

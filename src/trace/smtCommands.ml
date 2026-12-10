@@ -154,7 +154,7 @@ let parse_certif t_i t_func t_atom t_form root used_root trace (rt, ro, ra, rf, 
     let res = Array.make (l + 1) (mkInt 0) in
     let i = ref (l-1) in
     List.iter (fun j -> res.(!i) <- mkInt j; decr i) used_roots;
-    mklApp cSome [|mklApp carray [|Lazy.force cint|]; CoqTerms.mkArray (Lazy.force cint, res)|] in
+    mklApp cSome [|mklApp_fresh carray [|Lazy.force cint|]; CoqTerms.mkArray (Lazy.force cint, res)|] in
   let ce3 = CoqInterface.mkUConst roots in
   let _ = CoqInterface.declare_constant root ce3 in
   let ce3' = CoqInterface.mkUConst used_roots in
@@ -210,7 +210,7 @@ let theorem name (rt, ro, ra, rf, roots, max_id, confl) =
     let res = Array.make (l + 1) (mkInt 0) in
     let i = ref (l-1) in
     List.iter (fun j -> res.(!i) <- mkInt j; decr i) used_roots;
-    mklApp cSome [|mklApp carray [|Lazy.force cint|]; CoqTerms.mkArray (Lazy.force cint, res)|] in
+    mklApp cSome [|mklApp_fresh carray [|Lazy.force cint|]; CoqTerms.mkArray (Lazy.force cint, res)|] in
   let rootsCstr =
     let res = Array.make (List.length roots + 1) (mkInt 0) in
     let i = ref 0 in
@@ -220,13 +220,13 @@ let theorem name (rt, ro, ra, rf, roots, max_id, confl) =
   let theorem_concl = mklApp cnot [|mklApp cis_true [|interp_roots t_i roots|]|] in
   let theorem_proof_cast =
     CoqInterface.mkCast (
-        CoqInterface.mkLetIn (nti, t_i, mklApp carray [|Lazy.force ctyp_compdec|],
-        CoqInterface.mkLetIn (ntfunc, t_func, mklApp carray [|mklApp ctval [|v 1(* t_i *)|]|],
-        CoqInterface.mkLetIn (ntatom, t_atom, mklApp carray [|Lazy.force catom|],
-        CoqInterface.mkLetIn (ntform, t_form, mklApp carray [|Lazy.force cform|],
+        CoqInterface.mkLetIn (nti, t_i, mklApp_fresh carray [|Lazy.force ctyp_compdec|],
+        CoqInterface.mkLetIn (ntfunc, t_func, mklApp_fresh carray [|mklApp ctval [|v 1(* t_i *)|]|],
+        CoqInterface.mkLetIn (ntatom, t_atom, mklApp_fresh carray [|Lazy.force catom|],
+        CoqInterface.mkLetIn (ntform, t_form, mklApp_fresh carray [|Lazy.force cform|],
         CoqInterface.mkLetIn (nc, certif, mklApp ccertif [|v 4 (*t_i*); v 3 (*t_func*); v 2 (*t_atom*); v 1 (*t_form*)|],
-        CoqInterface.mkLetIn (nused_roots, used_rootsCstr, mklApp coption [|mklApp carray [|Lazy.force cint|]|],
-        CoqInterface.mkLetIn (nd, rootsCstr, mklApp carray [|Lazy.force cint|],
+        CoqInterface.mkLetIn (nused_roots, used_rootsCstr, mklApp coption [|mklApp_fresh carray [|Lazy.force cint|]|],
+        CoqInterface.mkLetIn (nd, rootsCstr, mklApp_fresh carray [|Lazy.force cint|],
         mklApp cchecker_correct
                [|v 7 (*t_i*); v 6 (*t_func*); v 5 (*t_atom*); v 4 (*t_form*); v 1 (*d*); v 2 (*used_roots*); v 3 (*c*);
 	         vm_cast_true_no_check
@@ -235,13 +235,13 @@ let theorem name (rt, ro, ra, rf, roots, max_id, confl) =
         theorem_concl)
   in
   let theorem_proof_nocast =
-        CoqInterface.mkLetIn (nti, t_i, mklApp carray [|Lazy.force ctyp_compdec|],
-        CoqInterface.mkLetIn (ntfunc, t_func, mklApp carray [|mklApp ctval [|v 1(* t_i *)|]|],
-        CoqInterface.mkLetIn (ntatom, t_atom, mklApp carray [|Lazy.force catom|],
-        CoqInterface.mkLetIn (ntform, t_form, mklApp carray [|Lazy.force cform|],
+        CoqInterface.mkLetIn (nti, t_i, mklApp_fresh carray [|Lazy.force ctyp_compdec|],
+        CoqInterface.mkLetIn (ntfunc, t_func, mklApp_fresh carray [|mklApp ctval [|v 1(* t_i *)|]|],
+        CoqInterface.mkLetIn (ntatom, t_atom, mklApp_fresh carray [|Lazy.force catom|],
+        CoqInterface.mkLetIn (ntform, t_form, mklApp_fresh carray [|Lazy.force cform|],
         CoqInterface.mkLetIn (nc, certif, mklApp ccertif [|v 4 (*t_i*); v 3 (*t_func*); v 2 (*t_atom*); v 1 (*t_form*)|],
-        CoqInterface.mkLetIn (nused_roots, used_rootsCstr, mklApp coption [|mklApp carray [|Lazy.force cint|]|],
-        CoqInterface.mkLetIn (nd, rootsCstr, mklApp carray [|Lazy.force cint|],
+        CoqInterface.mkLetIn (nused_roots, used_rootsCstr, mklApp coption [|mklApp_fresh carray [|Lazy.force cint|]|],
+        CoqInterface.mkLetIn (nd, rootsCstr, mklApp_fresh carray [|Lazy.force cint|],
         mklApp cchecker_correct
                [|v 7 (*t_i*); v 6 (*t_func*); v 5 (*t_atom*); v 4 (*t_form*); v 1 (*d*); v 2 (*used_roots*); v 3 (*c*)|])))))))
   in
@@ -287,7 +287,7 @@ let checker (rt, ro, ra, rf, roots, max_id, confl) =
     let res = Array.make (l + 1) (mkInt 0) in
     let i = ref (l-1) in
     List.iter (fun j -> res.(!i) <- mkInt j; decr i) used_roots;
-    mklApp cSome [|mklApp carray [|Lazy.force cint|]; CoqTerms.mkArray (Lazy.force cint, res)|] in
+    mklApp cSome [|mklApp_fresh carray [|Lazy.force cint|]; CoqTerms.mkArray (Lazy.force cint, res)|] in
   let rootsCstr =
     let res = Array.make (List.length roots + 1) (mkInt 0) in
     let i = ref 0 in
@@ -295,13 +295,13 @@ let checker (rt, ro, ra, rf, roots, max_id, confl) =
     CoqTerms.mkArray (Lazy.force cint, res) in
 
   let tm =
-   CoqInterface.mkLetIn (nti, t_i, mklApp carray [|Lazy.force ctyp_compdec|],
-   CoqInterface.mkLetIn (ntfunc, t_func, mklApp carray [|mklApp ctval [|v 1(* t_i *)|]|],
-   CoqInterface.mkLetIn (ntatom, t_atom, mklApp carray [|Lazy.force catom|],
-   CoqInterface.mkLetIn (ntform, t_form, mklApp carray [|Lazy.force cform|],
+   CoqInterface.mkLetIn (nti, t_i, mklApp_fresh carray [|Lazy.force ctyp_compdec|],
+   CoqInterface.mkLetIn (ntfunc, t_func, mklApp_fresh carray [|mklApp ctval [|v 1(* t_i *)|]|],
+   CoqInterface.mkLetIn (ntatom, t_atom, mklApp_fresh carray [|Lazy.force catom|],
+   CoqInterface.mkLetIn (ntform, t_form, mklApp_fresh carray [|Lazy.force cform|],
    CoqInterface.mkLetIn (nc, certif, mklApp ccertif [|v 4 (*t_i*); v 3 (*t_func*); v 2 (*t_atom*); v 1 (*t_form*)|],
-   CoqInterface.mkLetIn (nused_roots, used_rootsCstr, mklApp coption [|mklApp carray [|Lazy.force cint|]|],
-   CoqInterface.mkLetIn (nd, rootsCstr, mklApp carray [|Lazy.force cint|],
+   CoqInterface.mkLetIn (nused_roots, used_rootsCstr, mklApp coption [|mklApp_fresh carray [|Lazy.force cint|]|],
+   CoqInterface.mkLetIn (nd, rootsCstr, mklApp_fresh carray [|Lazy.force cint|],
    mklApp cchecker [|v 7 (*t_i*); v 6 (*t_func*); v 5 (*t_atom*); v 4 (*t_form*); v 1 (*d*); v 2 (*used_roots*); v 3 (*c*)|]))))))) in
 
   let res = CoqInterface.cbv_vm (Global.env ()) tm (Lazy.force CoqTerms.cbool) in
@@ -356,7 +356,7 @@ let checker_debug (rt, ro, ra, rf, roots, max_id, confl) =
     let res = Array.make (l + 1) (mkInt 0) in
     let i = ref (l-1) in
     List.iter (fun j -> res.(!i) <- mkInt j; decr i) used_roots;
-    mklApp cSome [|mklApp carray [|Lazy.force cint|];
+    mklApp cSome [|mklApp_fresh carray [|Lazy.force cint|];
                    CoqTerms.mkArray (Lazy.force cint, res)|] in
   let rootsCstr =
     let res = Array.make (List.length roots + 1) (mkInt 0) in
@@ -365,16 +365,16 @@ let checker_debug (rt, ro, ra, rf, roots, max_id, confl) =
     CoqTerms.mkArray (Lazy.force cint, res) in
 
   let tm =
-   CoqInterface.mkLetIn (nti, t_i, mklApp carray [|Lazy.force ctyp_compdec|],
+   CoqInterface.mkLetIn (nti, t_i, mklApp_fresh carray [|Lazy.force ctyp_compdec|],
    CoqInterface.mkLetIn (ntfunc, t_func,
-                 mklApp carray [|mklApp ctval [|v 1(* t_i *)|]|],
-   CoqInterface.mkLetIn (ntatom, t_atom, mklApp carray [|Lazy.force catom|],
-   CoqInterface.mkLetIn (ntform, t_form, mklApp carray [|Lazy.force cform|],
+                 mklApp_fresh carray [|mklApp ctval [|v 1(* t_i *)|]|],
+   CoqInterface.mkLetIn (ntatom, t_atom, mklApp_fresh carray [|Lazy.force catom|],
+   CoqInterface.mkLetIn (ntform, t_form, mklApp_fresh carray [|Lazy.force cform|],
    CoqInterface.mkLetIn (nc, certif, mklApp ccertif [|v 4 (*t_i*); v 3 (*t_func*);
                                               v 2 (*t_atom*); v 1 (*t_form*)|],
    CoqInterface.mkLetIn (nused_roots, used_rootsCstr,
-                 mklApp coption [|mklApp carray [|Lazy.force cint|]|],
-   CoqInterface.mkLetIn (nd, rootsCstr, mklApp carray [|Lazy.force cint|],
+                 mklApp coption [|mklApp_fresh carray [|Lazy.force cint|]|],
+   CoqInterface.mkLetIn (nd, rootsCstr, mklApp_fresh carray [|Lazy.force cint|],
    mklApp cchecker_debug [|v 7 (*t_i*); v 6 (*t_func*); v 5 (*t_atom*);
        v 4 (*t_form*); v 1 (*d*); v 2 (*used_roots*); v 3 (*c*)|]))))))) in
 
@@ -491,7 +491,7 @@ let checker_trace (rt, ro, ra, rf, roots, max_id, confl) =
     let res = Array.make (l + 1) (mkInt 0) in
     let i = ref (l-1) in
     List.iter (fun j -> res.(!i) <- mkInt j; decr i) used_roots;
-    mklApp cSome [|mklApp carray [|Lazy.force cint|];
+    mklApp cSome [|mklApp_fresh carray [|Lazy.force cint|];
                    CoqTerms.mkArray (Lazy.force cint, res)|] in
   let rootsCstr =
     let res = Array.make (List.length roots + 1) (mkInt 0) in
@@ -500,16 +500,16 @@ let checker_trace (rt, ro, ra, rf, roots, max_id, confl) =
     CoqTerms.mkArray (Lazy.force cint, res) in
 
   let tm =
-   CoqInterface.mkLetIn (nti, t_i, mklApp carray [|Lazy.force ctyp_compdec|],
+   CoqInterface.mkLetIn (nti, t_i, mklApp_fresh carray [|Lazy.force ctyp_compdec|],
    CoqInterface.mkLetIn (ntfunc, t_func,
-                 mklApp carray [|mklApp ctval [|v 1(* t_i *)|]|],
-   CoqInterface.mkLetIn (ntatom, t_atom, mklApp carray [|Lazy.force catom|],
-   CoqInterface.mkLetIn (ntform, t_form, mklApp carray [|Lazy.force cform|],
+                 mklApp_fresh carray [|mklApp ctval [|v 1(* t_i *)|]|],
+   CoqInterface.mkLetIn (ntatom, t_atom, mklApp_fresh carray [|Lazy.force catom|],
+   CoqInterface.mkLetIn (ntform, t_form, mklApp_fresh carray [|Lazy.force cform|],
    CoqInterface.mkLetIn (nc, certif, mklApp ccertif [|v 4 (*t_i*); v 3 (*t_func*);
                                               v 2 (*t_atom*); v 1 (*t_form*)|],
    CoqInterface.mkLetIn (nused_roots, used_rootsCstr,
-                 mklApp coption [|mklApp carray [|Lazy.force cint|]|],
-   CoqInterface.mkLetIn (nd, rootsCstr, mklApp carray [|Lazy.force cint|],
+                 mklApp coption [|mklApp_fresh carray [|Lazy.force cint|]|],
+   CoqInterface.mkLetIn (nd, rootsCstr, mklApp_fresh carray [|Lazy.force cint|],
    mklApp cchecker_trace [|v 7 (*t_i*); v 6 (*t_func*); v 5 (*t_atom*);
        v 4 (*t_form*); v 1 (*d*); v 2 (*used_roots*); v 3 (*c*)|]))))))) in
 
@@ -571,7 +571,7 @@ let checker_trace (rt, ro, ra, rf, roots, max_id, confl) =
  *     let res = Array.make (l + 1) (mkInt 0) in
  *     let i = ref (l-1) in
  *     List.iter (fun j -> res.(!i) <- mkInt j; decr i) used_roots;
- *     mklApp cSome [|mklApp carray [|Lazy.force cint|];
+ *     mklApp cSome [|mklApp_fresh carray [|Lazy.force cint|];
  *                    CoqTerms.mkArray (Lazy.force cint, res)|] in
  *   let ce3 = CoqInterface.mkUConst croots in
  *   let _ = CoqInterface.declare_constant root ce3 in
@@ -656,10 +656,10 @@ let build_body rt ro ra rf l b (max_id, confl) vm_cast find =
         mkInt (max_id + 1); tres;mkInt (get_pos confl)|] in
 
   let add_lets t =
-    CoqInterface.mkLetIn (nti, t_i, mklApp carray [|Lazy.force ctyp_compdec|],
-    CoqInterface.mkLetIn (ntfunc, t_func, mklApp carray [|mklApp ctval [|v 1(*t_i*)|]|],
-    CoqInterface.mkLetIn (ntatom, t_atom, mklApp carray [|Lazy.force catom|],
-    CoqInterface.mkLetIn (ntform, t_form, mklApp carray [|Lazy.force cform|],
+    CoqInterface.mkLetIn (nti, t_i, mklApp_fresh carray [|Lazy.force ctyp_compdec|],
+    CoqInterface.mkLetIn (ntfunc, t_func, mklApp_fresh carray [|mklApp ctval [|v 1(*t_i*)|]|],
+    CoqInterface.mkLetIn (ntatom, t_atom, mklApp_fresh carray [|Lazy.force catom|],
+    CoqInterface.mkLetIn (ntform, t_form, mklApp_fresh carray [|Lazy.force cform|],
     CoqInterface.mkLetIn (nc, certif, mklApp ccertif
              [|v 4 (*t_i*); v 3 (*t_func*); v 2 (*t_atom*); v 1 (*t_form*)|],
     t))))) in
@@ -706,10 +706,10 @@ let build_body_eq rt ro ra rf l1 l2 l (max_id, confl) vm_cast find =
     mklApp cCertif [|v 4 (*t_i*); v 3 (*t_func*); v 2 (*t_atom*); v 1 (*t_form*); mkInt (max_id + 1); tres;mkInt (get_pos confl)|] in
 
   let add_lets t =
-    CoqInterface.mkLetIn (nti, t_i, mklApp carray [|Lazy.force ctyp_compdec|],
-    CoqInterface.mkLetIn (ntfunc, t_func, mklApp carray [|mklApp ctval [|v 1(*t_i*)|]|],
-    CoqInterface.mkLetIn (ntatom, t_atom, mklApp carray [|Lazy.force catom|],
-    CoqInterface.mkLetIn (ntform, t_form, mklApp carray [|Lazy.force cform|],
+    CoqInterface.mkLetIn (nti, t_i, mklApp_fresh carray [|Lazy.force ctyp_compdec|],
+    CoqInterface.mkLetIn (ntfunc, t_func, mklApp_fresh carray [|mklApp ctval [|v 1(*t_i*)|]|],
+    CoqInterface.mkLetIn (ntatom, t_atom, mklApp_fresh carray [|Lazy.force catom|],
+    CoqInterface.mkLetIn (ntform, t_form, mklApp_fresh carray [|Lazy.force cform|],
     CoqInterface.mkLetIn (nc, certif, mklApp ccertif
              [|v 4 (*t_i*); v 3 (*t_func*); v 2 (*t_atom*); v 1 (*t_form*)|],
     t))))) in

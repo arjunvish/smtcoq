@@ -18,6 +18,37 @@ type coqTerm = CoqInterface.constr lazy_t
 let gc prefix constant =
   lazy (UnivGen.constr_of_monomorphic_global (Coqlib.lib_ref (prefix ^ "." ^ constant)))
 
+(* Like [gc], but for a universe-polymorphic constant instantiated at
+   several incomparable universes in one run (PArray's [array]/[make]/[set],
+   used here at [int], [typ_compdec], [atom], [form], ...) *)
+let fresh_poly_gc prefix constant =
+  let gr = lazy (Coqlib.lib_ref (prefix ^ "." ^ constant)) in
+  let cache = ref [] in
+  fun (ty : CoqInterface.constr) ->
+    match List.find_opt (fun (ty', _) -> CoqInterface.eq_constr ty ty') !cache with
+    | Some (_, c) -> c
+    | None ->
+      let env = Global.env () in
+      let sigma = Evd.from_env env in
+      let (sigma, c) = Evarutil.new_global sigma (Lazy.force gr) in
+      let c =
+        if Vars.closed0 ty then
+          (* Run the application through the elaborator (against [Global.env
+             ()], with no local binders) so it solves and registers the
+             universe constraint [ty] actually needs. *)
+          let capp = EConstr.mkApp (c, [| EConstr.of_constr ty |]) in
+          let (sigma, _) = Typing.type_of env sigma capp in
+          Global.push_context_set ~strict:true (Evd.universe_context_set sigma);
+          EConstr.to_constr sigma c
+        else
+          (* [ty] has a free local (Rel) variable (e.g. a type ascription inside a
+            `let`-nest, substituted later) - no local context to elaborate it in,
+            so fall back to a plain fresh instance, no worse than pre-fix. *)
+          EConstr.to_constr sigma c
+      in
+      cache := (ty, c) :: !cache;
+      c
+
 
 (* Int63 *)
 let int63_prefix = "num.int63"
@@ -27,10 +58,10 @@ let ceq63 = int63_gc "eqb"
 
 (* PArray *)
 let array_prefix = "array.array"
-let array_gc = gc array_prefix
-let carray = array_gc "type"
-let cmake = array_gc "make"
-let cset = array_gc "set"
+let array_fresh_gc = fresh_poly_gc array_prefix
+let carray = array_fresh_gc "type"
+let cmake = array_fresh_gc "make"
+let cset = array_fresh_gc "set"
 
 (* is_true *)
 let cis_true = gc "core.is_true" "is_true"
@@ -201,6 +232,7 @@ let cTval =  terms_gc "Atom.Tval"
 let cCO_xH = terms_gc "Atom.CO_xH"
 let cCO_Z0 = terms_gc "Atom.CO_Z0"
 let cCO_BV = terms_gc "Atom.CO_BV"
+let cCO_bool = terms_gc "Atom.CO_bool"
 
 let cUO_xO = terms_gc "Atom.UO_xO"
 let cUO_xI = terms_gc "Atom.UO_xI"
@@ -465,9 +497,9 @@ let mkArray : Constr.types * Constr.t array -> Constr.t =
                           if i = l then
                             acc
                           else
-                            mklApp cset [|ty; acc; mkInt i; c|] in
+                            mklApp_fresh cset [|ty; acc; mkInt i; c|] in
                         (i+1,acc')
-                       ) (0, mklApp cmake [|ty; mkInt l; a.(l)|]) a)
+                       ) (0, mklApp_fresh cmake [|ty; mkInt l; a.(l)|]) a)
 
 
 (* Reification *)

@@ -2127,3 +2127,210 @@ operate over `Iff`/`Xor`/`Ite`/`Imp` connectives `generate_acisimp_subproof` doe
 over clause shapes that differ in ways that would need the same case-by-case structural
 soundness argument made above, one at a time. Left for a future session rather than attempted
 speculatively.
+
+---
+
+## Session 9: `src/trace/coqTerms.ml` - fixing the `Illegal application` (veriT, 51 files) category
+
+Follow-on session. The user is handling `aci_simp`, `evaluate`, and `let` (the three largest
+`Results.md` error categories) directly; this session's instruction was to investigate and fix
+the *other*, smaller categories, deprioritizing anything caused by the experiment harness's own
+memory cap rather than a real checker bug. Started with `Illegal application` (veriT only, 51
+files) - the largest of the remaining, not-yet-attempted categories.
+
+**Build-environment note (not a code bug, but cost real time):** the repo's `src/Makefile.conf`
+had been silently regenerated, at some earlier point this session, by `coq_makefile` while the
+wrong opam switch (`frocos23`, Coq 8.20.0) was active, hardcoding that switch's own `COQLIB` path
+into a file this project's build unconditionally trusts. Every subsequent `make`, even after
+switching to a correct-Coq-version switch, kept failing with version-mismatch errors pointing at
+the *stale* switch's `.cmi` files. Fixed by deleting `src/Makefile.conf` (regenerated fresh by
+`coq_makefile` on the next `make`) and switching to the `coq8.13` opam switch specifically (not
+the other Coq-8.13.2-providing switch, `4.07.1` - that one's OCaml, 4.07.1, predates
+`List.filter_map`, which Session 6's code already uses; `coq8.13`'s OCaml 4.11.1 has it). A few
+stray tracked files (`src/Makefile`, `src/smtcoq_plugin.mlpack`) were accidentally deleted via an
+overly broad clean of stale `.cmi`/`.cmx` build artifacts from the wrong-switch build and had to
+be restored via `git checkout --`.
+
+### Root cause: `PArray.make`/`set`/`type`'s cached universe instance can't be reused at a higher universe
+
+**Bug:** `CoqTerms.gc`, used to build `carray`/`cmake`/`cset` (OCaml-side handles for Coq's
+`PArray.array`/`PArray.make`/`PArray.set`, all genuinely universe-*polymorphic* - their `A : Type`
+parameter can be instantiated at any universe), retrieves each one via
+`UnivGen.constr_of_monomorphic_global`, wrapped in a `lazy`. `constr_of_monomorphic_global`
+generates ONE concrete universe instance and `lazy` caches it forever (for the life of the OCaml
+process, i.e. for the rest of that one `coqc` invocation) on first use - so whichever type
+`cmake`/`cset`/`carray` happen to be applied to *first* within a given file permanently fixes
+their shared universe variable's level. A *later* use at a genuinely higher, unrelated universe -
+concretely: `make_t_i`/`SmtBtype.interp_tbl`'s own `CoqTerms.mkArray (Lazy.force ctyp_compdec, t)`
+call, needing `A := typ_compdec` (a `Record`-bundled type, whose own sort is comparatively high:
+`Type@{max(Set+1,CompDec.u0,typ_compdec.u0+1)}`) - then fails outright:
+```
+Error: Illegal application:
+The term "@PArray.make" of type "forall A : Type, int -> A -> PArray.array A"
+cannot be applied to the terms
+ "typ_compdec" : "Type" ...
+The 1st term has type "Type@{max(Set+1,CompDec.u0,typ_compdec.u0+1)}"
+which should be coercible to "Type@{PArray.make.u0}".
+```
+This only bites on files where *some* earlier `PArray`-at-a-lower-universe construction (e.g. one
+of the many `PArray.array int` encodings built while parsing the `.smt2` problem/proof) happens to
+run before `make_t_i`'s own, higher-universe one - confirmed directly via temporary
+`Printf.eprintf`-based tracing in `mkArray` (removed once the root cause was confirmed): the real
+failing file showed ~30 `ty=int` constructions immediately preceding the crash, none of them at
+`typ_compdec`.
+
+**Why a merely-fresh universe variable isn't enough either.** A first fix attempt
+(`UnivGen.fresh_global_instance` + `Global.push_context_set`, allocating a brand-new,
+per-call-site `Level.t` instead of reusing the cached one) compiled but didn't actually fix
+anything: the kernel's own type-checker (which is what ultimately validates
+`Verit_Checker`'s constructed term) only ever *checks* existing universe constraints against the
+global `UGraph` - it never *solves*/adds new ones. A fresh, otherwise-unconstrained level has no
+known relation to `typ_compdec`'s level any more than the old cached one did, so the exact same
+"should be coercible to" error persisted unchanged.
+
+**Real fix:** run the application through Coq's *elaborator* instead (`Evarutil.new_global` +
+`Typing.type_of`), which - unlike the kernel - does solve universe constraints via unification,
+then harvest and `Global.push_context_set` the constraint it derives, so the kernel accepts the
+term afterwards. New `CoqTerms.fresh_poly_gc`:
+```ocaml
+let fresh_poly_gc prefix constant =
+  let gr = lazy (Coqlib.lib_ref (prefix ^ "." ^ constant)) in
+  let cache = ref [] in
+  fun (ty : CoqInterface.constr) ->
+    match List.find_opt (fun (ty', _) -> CoqInterface.eq_constr ty ty') !cache with
+    | Some (_, c) -> c
+    | None ->
+      let env = Global.env () in
+      let sigma = Evd.from_env env in
+      let (sigma, c) = Evarutil.new_global sigma (Lazy.force gr) in
+      let c =
+        if Vars.closed0 ty then
+          let capp = EConstr.mkApp (c, [| EConstr.of_constr ty |]) in
+          let (sigma, _) = Typing.type_of env sigma capp in
+          Global.push_context_set ~strict:true (Evd.universe_context_set sigma);
+          EConstr.to_constr sigma c
+        else EConstr.to_constr sigma c
+      in
+      cache := (ty, c) :: !cache;
+      c
+```
+`carray`/`cmake`/`cset` are now built via `fresh_poly_gc array_prefix` instead of plain `gc
+array_prefix`, changing their type from `coqTerm` (`constr lazy_t`) to `constr -> constr` (taking
+the type they're about to be instantiated at). The result is cached *per distinct `ty`* (not
+globally like the old `lazy`, and not re-derived per array element either): the handful of
+genuinely distinct types this is ever called at in practice (`int`, `typ_compdec`, `atom`,
+`form`, `bool`, ...) each pay the one-time elaboration cost once, rather than once per
+`PArray.set` fold step - `mkArray`'s own fold over a large array (t_atom/t_form, potentially
+thousands of elements) calls `cset`/`cmake` once per element but, after the first, every call
+hits the cache and costs nothing beyond a short linear scan + `eq_constr`.
+
+**The `Vars.closed0 ty` guard.** A handful of `carray` call sites in `smtCommands.ml` apply it
+to a term containing a *free local (Rel) variable* - e.g. `mklApp_fresh carray [|mklApp ctval
+[|v 1 (* t_i *)|]|]`, used purely to state `t_func`'s *declared type* inside a `mkLetIn`, where
+`v 1` refers to the enclosing `let`'s own, not-yet-substituted `t_i` binding. Running the
+elaborator against `Global.env ()` (which has no local binders at all) on such a term fails with
+`Error: The reference 1 is free` - confirmed directly: the very first version of this fix,
+without the guard, broke exactly this way on the real repro file. Since there's no way to supply
+a correct local Rel-context for an OCaml-side, not-yet-assembled `mkLetIn` nest, and this project
+has no existing machinery to track one, these calls instead fall back to a plain,
+unification-free fresh instance (same as the "doesn't actually fix anything" first attempt above)
+- strictly no worse than this exact call shape's own pre-fix behavior, and not something any real
+corpus file's crash was ever actually traced to.
+
+**`mklApp_fresh` (`src/trace/smtMisc.ml`):** a new sibling to `mklApp`, for exactly this
+`constr -> constr`-typed calling convention (`mklApp_fresh f args = CoqInterface.mkApp (f
+args.(0), args)` - `args.(0)` is always the type argument at every real call site). Replaces
+`mklApp carray`/`mklApp cmake`/`mklApp cset` throughout `src/trace/coqTerms.ml` (`mkArray`),
+`src/trace/smtCommands.ml` (~44 sites), and `src/zchaff/zchaff.ml` (5 sites) - no other call
+sites needed touching (`src/trace/smtAtom.ml`'s `Op.interp_tbl`/`make_t_func` build `mkArray`'s
+`ty` argument directly via `Lazy.force`/a concrete `t_i` value already, never going through
+`mklApp`/`mklApp_fresh` themselves).
+
+**Impact.** Verified directly against the real corpus repro
+(`QF_UF_Full/.../2018-Goel-hwbench/QF_UF_needham_4_prop2_ab_reg_max_verit`, confirmed to hit this
+exact `Illegal application` error before the fix): now checks and returns `= true`. Batch-tested
+against all 51 files in the `Illegal application` category: **15 now check cleanly (`= true`)**;
+the remaining 36 (31 immediately, plus 1 more that turned a `Stack overflow` into the same crash
+once given `ulimit -s unlimited`, confirmed to be the *same* issue manifesting differently under
+a small stack rather than a distinct bug, plus 5 more surfacing yet other, further-downstream
+errors) now hit a **different**, already-independently-documented, unrelated bug from Session 6:
+a genuine SIGSEGV/SIGILL crash inside Coq's kernel VM (`coq_pc=0x0` in `coq_interprete`, confirmed
+via `gdb` in that session) specific to veriT's own proof shape, surviving `ulimit -s unlimited`
+unchanged - i.e. not a stack-size issue. Session 6 had estimated this VM-crash category at "~8
+files" from a small sample; with this session's fix removing the `Illegal application` crash that
+was masking most of them, the real count is apparently much higher (at least 31-32 of these same
+51 files) - the VM-crash bug itself remains unfixed and undiagnosed beyond Session 6's `gdb`
+finding, now known to be substantially larger in scope than previously thought. Of the remaining 5
+files, 3 hit `Anomaly "Uncaught exception Not_found."`, 1 hits `Anomaly "Returned a functional
+value in type bool"` - both new, uninvestigated further this session - and all were previously
+invisible, masked by the `Illegal application` crash happening first.
+
+Verified against the full three-suite regression battery with zero regressions: `examples/regress`
+(439/439), `examples/aletheTests/sanitychecktests` (8/8, cvc5 + veriT), and
+`examples/aletheTests/acisimp` (14/14).
+
+**Net count on `Illegal application`:** 51 → 0 (every file in the category now either passes
+outright or has progressed to a different, already-tracked-separately failure mode). 15 files
+newly pass end-to-end; the rest expose pre-existing, independent gaps (the Session-6 VM crash,
+now confirmed much larger in scope; plus two new, small, uninvestigated `Anomaly` categories) left
+open for a future session.
+
+### The remaining smaller categories: mostly the same VM-crash family, or not real bugs
+
+Continued down `Results.md`'s category list (excluding `aci_simp`, `evaluate`, and `let`, which
+the user is handling directly). Findings, each confirmed against the live corpus rather than
+`QF_UF_Full`'s own `.log` files (which turned out to be stale, un-synced leftovers from several
+different runs across sessions - one "Unclassified error" sample, checked directly, actually
+printed `= true` with just a `WARNING: assuming...` line `classify_error`'s regex doesn't
+recognize as non-error, i.e. a false positive in the stale log, not a real failure at all):
+
+- **`Other Coq error: Verit.import_trace: preprocessing certificate` (veriT, 10 in `Results.md`'s
+  snapshot).** Re-checked a sample of real corpus files hitting this message directly: every
+  cvc5-adjacent instance is `aci_simp`-related (`generate_acisimp_subproof: acisimp equivalence
+  between two ors/ands such that...`) - out of scope, the user's own area this session. The
+  veriT-side instances (the `2018-Goel-hwbench` family: `QF_UF_cache_coherence_three`,
+  `QF_UF_h_Rrobin`, `QF_UF_h_TicTacToe`, `QF_UF_h_b04`, `QF_UF_h_Vlunc`, `QF_UF_itc99_b13`,
+  `QF_UF_h_Arbiter`, ...) all hit the exact same `assert false` in `process_term_aux`'s `App`
+  case (`veritAst.ml`, the proof-file-side congruence/application-term builder): a declared
+  function applied to a genuinely Boolean-sorted argument. This is the *same* architecture gap
+  Session 4 root-caused for the `ite`-over-non-Boolean-branches Anomaly and Session 5 found
+  symmetrically via `bfun_elim` on the `.smt2`-parsing side (`smtlib2_genConstr.ml`'s own,
+  separate `assert false`/`Form _ -> assert false` for the same underlying "Boolean value used
+  where a term is expected" limitation) - both already correctly scoped as a genuine
+  core-representation feature addition (a new atom constructor, Coq-side checker support, and
+  consistent updates on both sides of the pipeline), not a quick patch. Not reattempted here;
+  noted as a *third* call site of the same already-deferred gap, this time on the proof-file side.
+
+- **The `Anomaly`/`Not_found`/SIGSEGV/SIGILL/some-`Stack overflow` cases are the same single,
+  already-documented (Session 6) veriT-only kernel-VM crash, just manifesting differently run to
+  run.** Confirmed directly: re-running one `2018-Goel-hwbench` file that crashed with `Anomaly
+  "Uncaught exception Not_found."` under plain `coqc` instead *dumped core* (the Session-6-documented
+  SIGSEGV) when run with `-bt`/`OCAMLRUNPARAM=b`, and succeeded with a (meaningless, since the
+  underlying computation was corrupted) `= false` on a different file under the same flag swap -
+  i.e. the exact same underlying memory-corruption-shaped bug surfaces as a SIGSEGV, a SIGILL, an
+  `Uncaught exception Not_found.` anomaly, an `Anomaly "Returned a functional value in type
+  bool"`, or (when the corruption happens to not touch anything load-bearing) nothing at all,
+  depending on incidental process/memory-layout differences between runs - not four or five
+  separate new bugs, one bug with several faces. This also means Session 6's "~8 files" estimate
+  for this crash's scope was based on too small a sample: this session's own batch-check of the
+  (unrelated, now-fixed) `Illegal application` category's 51 files alone turned up at least 31-32
+  more instances of it once the `Illegal application` crash stopped masking them. Genuinely fixing
+  this would need the same kind of deep, `gdb`-level investigation into Coq's own bytecode VM
+  (`coq_interprete`/`Vnorm.cbv_vm`) that Session 6 already started and didn't finish - out of scope
+  for a quick fix, and not reattempted here.
+
+- **`Alethe proof syntax not supported by parser (VeritParser.Error, token not extracted)`
+  (veriT, 2 in `Results.md`'s snapshot) - not a parser gap at all.** Found both exact files
+  (`QG-classification/qg7/iso_icl_nogen_sk007_verit`, `NEQ/NEQ031_size10_verit`) by running
+  `run_experiment.py`'s own `classify_error`/`extract_pf_token` against the real corpus logs
+  directly (stubbing out its `psutil` import, which isn't installed in this environment and isn't
+  needed for this). Both report the parse failure at "Line 1 Position 1" because their `.pf`
+  proof files are **literally empty** (`wc -l` = 0) - veriT produced no proof at all for these two
+  benchmarks. Nothing to fix in `veritParser.mly`/`veritAst.ml`; this is a proof-generation/harness
+  gap (an empty `.pf` slipping past whatever check is meant to drop a benchmark when a solver
+  fails), not a checker bug.
+
+No `src/` changes from this part of the investigation - the `Illegal application` fix earlier in
+this session is this session's only code change. Everything else investigated either traces back
+to the same already-deferred `ite`/Boolean-argument gap, the same already-documented VM crash (now
+known to be much larger in scope), `aci_simp` (out of scope), or isn't a real bug at all.

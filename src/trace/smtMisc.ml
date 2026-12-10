@@ -27,6 +27,10 @@ type 'a gen_hashed = { index : int; mutable hval : 'a }
 (** Functions over constr *)
 let mklApp f args = CoqInterface.mkApp (Lazy.force f, args)
 
+(* Like [mklApp], but for a [constr -> constr] function (see
+   [CoqTerms.fresh_poly_gc]) *)
+let mklApp_fresh f args = CoqInterface.mkApp (f args.(0), args)
+
 let string_of_name_def d n = try CoqInterface.string_of_name n with | _ -> d
 
 let string_coq_constr t =

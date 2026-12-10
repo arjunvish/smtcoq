@@ -17,9 +17,9 @@ val cint : coqTerm
 val ceq63 : coqTerm
 
 (* PArray *)
-val carray : coqTerm
-val cmake : coqTerm
-val cset : coqTerm
+val carray : CoqInterface.constr -> CoqInterface.constr
+val cmake : CoqInterface.constr -> CoqInterface.constr
+val cset : CoqInterface.constr -> CoqInterface.constr
 
 (* is_true *)
 val cis_true : coqTerm
@@ -157,6 +157,7 @@ val cTval : coqTerm
 val cCO_xH : coqTerm
 val cCO_Z0 : coqTerm
 val cCO_BV : coqTerm
+val cCO_bool : coqTerm
 
 val cUO_xO : coqTerm
 val cUO_xI : coqTerm
@@ -328,6 +329,7 @@ val vm_cast_true_no_check : CoqInterface.constr -> CoqInterface.constr
 val vm_cast_true : Environ.env -> CoqInterface.constr -> CoqInterface.constr
 val mkNat : int -> CoqInterface.constr
 val mkN : int -> CoqInterface.constr
+val mkBool : bool -> CoqInterface.constr
 val mk_bv_list : bool list -> CoqInterface.constr
 val mkArray : Constr.types * Constr.t array -> Constr.t
 

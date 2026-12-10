@@ -198,6 +198,15 @@ let make_root ra rf t =
     | TermExistsTerm _ -> failwith "Smtlib2_genConstr.make_root_term: Exists not implemented yet"
     | TermExclimationPt (_,t,_) -> make_root_term t
 
+  (* For using true/false atomically, for instance in a function application or in distinct.
+     Doesn't work for non-trivial formulas used as atomic constants *)
+  and atomize_term_arg t =
+    match make_root_term t with
+    | Atom h -> h
+    | Form f when Form.equal f (Form.get rf Form.pform_true) -> Atom.mk_bool ra true
+    | Form f when Form.equal f (Form.get rf Form.pform_false) -> Atom.mk_bool ra false
+    | Form _ -> assert false
+
   and make_root_app v l =
     match (v,l) with
       | "=", [a;b] ->
@@ -359,15 +368,11 @@ let make_root ra rf t =
          | _ -> assert false)
 
       | "distinct", _ ->
-        let make_h h =
-          match make_root_term h with
-            | Atom h' -> h'
-            | _ -> assert false in
-        let a = Array.make (List.length l) (make_h (List.hd l)) in
+        let a = Array.make (List.length l) (atomize_term_arg (List.hd l)) in
         let i = ref (-1) in
         List.iter (fun h ->
           incr i;
-          a.(!i) <- make_h h) l;
+          a.(!i) <- atomize_term_arg h) l;
         Atom (Atom.mk_distinct ra (Atom.type_of a.(0)) a)
       | "true", _ -> Form (Form.get rf Form.pform_true)
       | "false", _ -> Form (Form.get rf Form.pform_false)
@@ -436,9 +441,7 @@ let make_root ra rf t =
 
       | _, _ ->
         let op = SmtMaps.get_fun v in
-        let l' = List.map (fun t ->
-            match make_root_term t with
-            | Atom h -> h | Form _ -> assert false) l in
+        let l' = List.map atomize_term_arg l in
         Atom (Atom.get ra (Aapp (op, Array.of_list l')))
 
   and make_root t =

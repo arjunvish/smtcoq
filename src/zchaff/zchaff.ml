@@ -152,7 +152,7 @@ let make_roots first last =
   Array.iteri (fun i l -> croot.(i) <- mk_elem l) root;
   roots.(!r.id) <- CoqTerms.mkArray (cint, croot);
 
-  CoqTerms.mkArray (mklApp carray [|cint|], roots)
+  CoqTerms.mkArray (mklApp_fresh carray [|cint|], roots)
 
 let interp_roots first last =
   let tbl = Hashtbl.create 17 in
@@ -365,8 +365,8 @@ let build_body reify_atom reify_form l b (max_id, confl) vm_cast =
   let vtform = CoqInterface.mkRel 2 in
   let vc = CoqInterface.mkRel 1 in
   let add_lets t =
-    CoqInterface.mkLetIn (ntvar, tvar, mklApp carray [|Lazy.force cbool|],
-    CoqInterface.mkLetIn (ntform, tform, mklApp carray [|Lazy.force cform|],
+    CoqInterface.mkLetIn (ntvar, tvar, mklApp_fresh carray [|Lazy.force cbool|],
+    CoqInterface.mkLetIn (ntform, tform, mklApp_fresh carray [|Lazy.force cform|],
     CoqInterface.mkLetIn (nc, certif, Lazy.force ccertif,
     t)))
   in
@@ -398,8 +398,8 @@ let build_body_eq reify_atom reify_form l1 l2 l (max_id, confl) vm_cast =
   let vtform = CoqInterface.mkRel 2 in
   let vc = CoqInterface.mkRel 1 in
   let add_lets t =
-    CoqInterface.mkLetIn (ntvar, tvar, mklApp carray [|Lazy.force cbool|],
-    CoqInterface.mkLetIn (ntform, tform, mklApp carray [|Lazy.force cform|],
+    CoqInterface.mkLetIn (ntvar, tvar, mklApp_fresh carray [|Lazy.force cbool|],
+    CoqInterface.mkLetIn (ntform, tform, mklApp_fresh carray [|Lazy.force cform|],
     CoqInterface.mkLetIn (nc, certif, Lazy.force ccertif,
     t)))
   in
