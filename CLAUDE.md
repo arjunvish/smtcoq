@@ -2334,3 +2334,80 @@ No `src/` changes from this part of the investigation - the `Illegal application
 this session is this session's only code change. Everything else investigated either traces back
 to the same already-deferred `ite`/Boolean-argument gap, the same already-documented VM crash (now
 known to be much larger in scope), `aci_simp` (out of scope), or isn't a real bug at all.
+
+---
+
+## Session 10: completing the Coq-side correctness proof for the `tautology` rule
+
+Follow-on session. The `tautology` Alethe rule (Rule 8 in `aletheSpec.pdf`: from a premise
+clause containing some literal `l_k` and its complement `l_m` - modulo double negation - derive
+`⊤`, with no further condition on the rest of the premise's literals) already had its OCaml-side
+support (`SmtCertif.rule`'s `Tautology` constructor, `VeritSyntax.mk_clause`'s `Taut` case) and a
+Coq-side checker (`check_Tautology` in `src/cnf/Cnf.v`), but its soundness proof
+(`valid_check_Tautology`) was left as a bare `admit`/`Admitted`. Completing it surfaced two
+genuine, independent bugs that had to be fixed first - this area had apparently never been
+test-compiled end-to-end before.
+
+**Bug 1: `check_Tautology` itself was unsound.** Its definition matched on `Ttrue`:
+```coq
+Definition check_Tautology pos l :=
+  match S.get s pos, get_hash (Lit.blit l) with
+  | xs, Ttrue => if check_Tautology_aux xs then l::nil else C._true
+  end.
+```
+`Ttrue` is not a constructor of `form` (the real one is `Ftrue`) - so Coq parsed it as an ordinary
+pattern *variable*, matching any value and silently discarding what `l`'s underlying form actually
+was. The checker would therefore accept concluding `l::nil` for *any* literal `l` whatsoever, as
+long as the cited premise clause happened to contain a complementary pair - regardless of whether
+`l` really denoted the constant `true`. Per the spec, the rule's conclusion must always literally
+be `⊤`. **Fix:** match on the real constructor `Ftrue`, and also guard on `Lit.is_pos l` (mirroring
+the exact style `check_BuildDef`/`check_ImmBuildDef` already use elsewhere in this file for "does
+this literal's own polarity make the derived fact actually true" checks):
+```coq
+Definition check_Tautology pos l :=
+  match get_hash (Lit.blit l) with
+  | Ftrue =>
+    if Lit.is_pos l then
+      if check_Tautology_aux (S.get s pos) then l::nil else C._true
+    else C._true
+  | _ => C._true
+  end.
+```
+
+**The proof**, completed following the same `case_eq .. ; auto using C.interp_true` pattern as
+`valid_check_BuildDef`'s own proof in the same file - case on the literal's underlying form (every
+branch but `Ftrue` trivially closes via `C._true`), then on `Lit.is_pos l`, then on
+`check_Tautology_aux`'s result; only the genuine `l::nil` case remains, closed via `rho_interp`
+(since `interp_aux Ftrue` is unconditionally `true`):
+```coq
+Lemma valid_check_Tautology : forall pos l, C.valid rho (check_Tautology pos l).
+Proof.
+  unfold check_Tautology, C.valid; intros pos l.
+  case_eq (t_form.[Lit.blit l]); intros; auto using C.interp_true.
+  case_eq (Lit.is_pos l); intros Heq; auto using C.interp_true.
+  case_eq (check_Tautology_aux (S.get s pos)); intros Haux; auto using C.interp_true.
+  simpl; unfold Lit.interp at 1; rewrite Heq; unfold Var.interp; rewrite rho_interp, H; auto.
+Qed.
+```
+
+**Bug 2 (uncovered by fixing Bug 1): a genuine argument-count/order mismatch in `src/Trace.v`'s
+step dispatcher.** Once `check_Tautology` legitimately referenced `t_form` (not just a dead
+reference past the unbound-variable bug above), its real post-section signature became
+`check_Tautology : array form -> S.t -> int -> int -> C.t` (confirmed directly via `Print
+check_Tautology`) - `t_form` first, then `s`, matching the order the two were declared as section
+`Variable`s. But `Trace.v`'s dispatcher called it as `check_Tautology s cid l` (3 args, omitting
+`t_form` entirely), which doesn't type-check (`s : S.t` where an `array form` is expected) - a
+break that had been sitting there uncaught precisely because `valid_check_Tautology`'s own
+`Admitted` status meant nothing had forced a full, successful rebuild of this path since the rule
+was added. **Fix:** pass `t_form` explicitly, matching how every sibling case in the same
+dispatcher already does (e.g. `check_ImmBuildDef t_form s cid`):
+```coq
+| Tautology pos cid l => S.set_clause s pos (check_Tautology t_form s cid l)
+```
+
+**Impact:** full project rebuild (`make`) now succeeds end-to-end with zero `admit`s/axioms on this
+path. Verified against `examples/aletheTests/misctests/testtaut.pf` (a real, minimal
+`:rule tautology` proof - `(or true (not true))` combined with `(not true)` via `tautology` then
+`resolution` to the empty clause) directly: `= true`. Also verified zero regressions across the
+full 439-file `examples/regress` suite, all 8 `sanitychecktests` (cvc5 + veriT), and all 14
+`examples/aletheTests/acisimp` tests.

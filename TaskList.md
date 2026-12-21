@@ -119,6 +119,8 @@ so that it removes `let`s from the veriT proofs.
       documentation and organizing of tests) and start using that one 
       (this should become back up and that should have a better name, 
       maybe `alethe`).
+    - Just do this in a Claude session and run the regressions plus
+      the entire QF_UF experiment again to make sure nothing has regressed.
 
 ### Holes
 - [ ] For the subset of `QF_UF` that the checker supports, it currently 
@@ -128,3 +130,61 @@ so that it removes `let`s from the veriT proofs.
       there are still many holes, and we want to get to 0 holes. 
       Possible solutions:
     - Can we use veriT-old to elaborate all 44 holes?
+
+
+## LLM Generation of Checker Correctness Proofs
+There are 2 approaches to extend SMTCoq:
+1. It already supports a set of proof rules for a core 
+   propositional logic + LIA + BV + AX calculus. Write OCaml code 
+   to reduce instances of any new rule to some combination of rules
+   already supported by SMTCoq.
+2. Add a checker for each new rule and prove its correctnes.
+
+So far we have been using approach 1 for the most part. We parse the 
+alethe proof using `VeritLexer`, `VeritParser` and `VeritAST` in 
+`~/src/verit/` into the set of rules that SMTCoq already supports
+(enumerated under `rule` in `~/src/trace/SmtCertif`). Clearly, this is 
+hard: after at least half a PhD's work and even after setting
+Claude Code loose on it, we have around 6000 lines of OCaml code 
+(most of it in `VeritAst`) and not enough coverage - out of the 
+4181 benchmarks from SMTLIB's QF_UF benchmarks, SMTCq is able to 
+successfully check the proofs of only 186 produced by cvc5 and 
+216 produced by verit. Potentially, fixing few of the important issues
+mentioned above can increase this success rate substantially but we have 
+had such hopes at many points prior and been ultimately frustrated. 
+
+The justifications for not using approach 2 were: 
+- SMTCoq already covers a core calculus of rules necessary to reason 
+  about SMT solvers. All the new rules from alethe are ultimately
+  reducible to one of the existing rules in SMTCoq.
+- Its hard to prove the correctness of checkers for new rules in Coq. 
+  The proofs must reason over SMTCoq's deep embedding and Coq's 
+  shallow embedding of formulas, and this is simply harder to do 
+  than writing OCaml functions over proofs (which is tedious but not
+  as hard as writing these Coq proofs).
+
+Although we have mostly been using approach 1, we haven't completely
+stayed away from approach 2. We added the tautology rule
+using approach 2 since its a simple enough rule to check and prove
+correct. The checker was mostly easy to write and Claude Code found an
+obvious bug in it and wrote the correctness of the checker in 
+a 5-10 min session. If this is anything to go by (keep in mind,
+tautology is one of the simplest of all the rules in the Alethe 
+specification), we should explore using approach 2 more. 
+Options:
+- Get the latest SMTCoq version, add the veriT parser code from
+the current branch and then survey: what new rules need to be 
+added to the checker and how complicated each one is. Ultimately,
+the checkers and the statement of their correctness need to be added 
+by humans or using human supervision. We can let Claude Code lose on 
+the proofs, as long as we ensure that it doesn't make any unsound
+changes to the checker/proof statement code.
+- Some hybrid of both approaches. For example, branch off from the 
+current branch, add a checker for all currently unsupported rules and
+follow approach 2. The approach 1 set up stays and can be extended or
+reduced on a case-by-case basis.
+
+- [ ] Ask Claude to run this experiment: scan all the proof files,
+    both from veriT and cvc5 and make a list of all the rules covered by 
+    the benchmarks along with the number of occurrences of each rule and
+    whether that rule is aleady supported by SmtCertif, or not.
