@@ -146,8 +146,12 @@ Section CHECKER.
     end.
   
   Definition check_Tautology pos l :=
-    match S.get s pos, get_hash (Lit.blit l) with
-    | xs, Ttrue => if check_Tautology_aux xs then l::nil else C._true
+    match get_hash (Lit.blit l) with
+    | Ftrue =>
+      if Lit.is_pos l then
+        if check_Tautology_aux (S.get s pos) then l::nil else C._true
+      else C._true
+    | _ => C._true
     end.
 
 
@@ -445,8 +449,12 @@ Section CHECKER.
 
   Lemma valid_check_Tautology : forall pos l, C.valid rho (check_Tautology pos l).
   Proof.
-    admit.
-  Admitted.
+    unfold check_Tautology, C.valid; intros pos l.
+    case_eq (t_form.[Lit.blit l]); intros; auto using C.interp_true.
+    case_eq (Lit.is_pos l); intros Heq; auto using C.interp_true.
+    case_eq (check_Tautology_aux (S.get s pos)); intros Haux; auto using C.interp_true.
+    simpl; unfold Lit.interp at 1; rewrite Heq; unfold Var.interp; rewrite rho_interp, H; auto.
+  Qed.
   
   Lemma valid_check_BuildDef : forall l, C.valid rho (check_BuildDef l).
   Proof.

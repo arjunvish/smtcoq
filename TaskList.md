@@ -45,6 +45,10 @@ contains all the sanity check benchmarks.
 
 ## Issues
 
+### Tautology Checker
+A checker for the `tautology` rule was added and seems to work.
+- [x] Prove the `tautology` checker correct
+
 ### `ac_simp` and `aci_simp`
 The checker doesn't support the `ac_simp` and `aci_simp` rules. These are
 the main rules that we need to support if want to cover all of `QF_UF`.
@@ -54,7 +58,6 @@ the main rules that we need to support if want to cover all of `QF_UF`.
 property. It doesn't exist now but will in the future subsume `aci_simp`.
 
 From the proof files in `QF_UF`, `aci_simp` occurs 713678 times.
-
 
 We'll need to check these rules either by soundly converting them to 
 other rules that SMTCoq supports or by extending its checker to support 
@@ -76,6 +79,7 @@ To-do:
     `~/examples/aletheTests/acisimp/testassoc_gap` for a minimal example
 - [ ] Support `ac_simp`.
 
+
 ### Lets
 `let`s are a valid SMTLIB operator (Section 6 of SMTLIB standard). `cvc5` 
 doesn't generate proofs with `let`s in them since it removes them during 
@@ -91,11 +95,6 @@ by `F(y)` and remove all `let`-related subproofs from the veriT proof.
 A specific branch of [carcara](https://github.com/HanielB/carcara) does
 exactly the above in an elaboration step. So add Carcara to the pipeline 
 so that it removes `let`s from the veriT proofs.
-
-
-### Tautology Checker
-A checker for the `tautology` rule was added and seems to work.
-- [ ] Prove the `tautology` checker correct
 
 
 ### Mixed LIA + Prop Rules
