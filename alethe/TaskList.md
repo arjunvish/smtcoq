@@ -178,12 +178,17 @@ added to the checker and how complicated each one is. Ultimately,
 the checkers and the statement of their correctness need to be added 
 by humans or using human supervision. We can let Claude Code lose on 
 the proofs, as long as we ensure that it doesn't make any unsound
-changes to the checker/proof statement code.
+changes to the checker/proof statement code. This looks unfeasible
+because certian transformation functions in `veritAst` are unavoidable
+without seriously changing the infrastructure of SMTCoq. For example,
+subproofs are simply not supported and can't be supported simply
+by adding a checker.
 - Some hybrid of both approaches. For example, branch off from the 
 current branch, add a checker for all currently unsupported rules and
 follow approach 2. The approach 1 set up stays and can be extended or
 reduced on a case-by-case basis.
 
+Tasks:
 - [ ] Ask Claude to run this experiment: scan all the proof files,
     both from veriT and cvc5 and make a list of all the rules covered by 
     the benchmarks along with the number of occurrences of each rule and
