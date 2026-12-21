@@ -225,7 +225,7 @@ rule token = parse
                                   EOL }
   | "("                         { LPAREN }
   | ")"                         { RPAREN }
-  | ":"                         { COLON }
+  (* | ":"                         { COLON } *)
   | "!"                         { BANG }
   | "\""                        { DQUOTE }
   | ":rule"                     { COLRULE }
@@ -237,14 +237,14 @@ rule token = parse
   | "assume"                    { ASSUME }
   | "step"                      { STEP }
   | "anchor"                    { ANCHOR }
-  | "define_fun"                { DEFINEFUN }
+  (* | "define_fun"                { DEFINEFUN } *)
   | "cl"                        { CL }
-  | "as"                        { ASTOK }
-  | "choice"                    { CHOICE }
-  | "let"                       { LET }
+  (* | "as"                        { ASTOK } *)
+  (* | "choice"                    { CHOICE } *)
+  (* | "let"                       { LET } *)
   | "forall"                    { FORALL }
-  | "exists"                    { EXISTS }
-  | "match"                     { MATCH }
+  (* | "exists"                    { EXISTS } *)
+  (* | "match"                     { MATCH } *)
   | "="                         { EQ }
   | "<"                         { LT }
   | "<="                        { LEQ }
@@ -256,9 +256,9 @@ rule token = parse
   | "Int"     	      	        { TINT }
   | "Bool"		                  { TBOOL }
   | ":="                        { COLEQ }
-  | keyword                     { let k = Lexing.lexeme lexbuf in 
+  (*| keyword                     { let k = Lexing.lexeme lexbuf in 
                                   try Hashtbl.find typ_table k with
-                                  | Not_found -> KEYWORD k }
+                                  | Not_found -> KEYWORD k }*)
   (* Listed before `symbol` so that ocamllex's longest-match tie-breaking (which favors
      whichever rule is listed first when two rules match the same length) prefers this rule:
      a bare negative numeral like "-1" matches both `int` (length 2) and `symbol` (since '-' is

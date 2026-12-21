@@ -699,7 +699,7 @@ and string_of_term (t : term) : string =
   | STerm s -> (try string_of_term (get_expr t) with
                | Debug f -> s)
   | NTerm (s, t) -> "("^(string_of_term t)^" :named "^s^")"
-  (* | Let (xs, t) -> let args = List.fold_left concat_sp "" (List.map (fun (s,t) -> "(s := "^(string_of_term t)^")") xs) in 
+  (* | Let (xs, t) -> let args = List.fold_left concat_sp "" (List.map (fun (s,t) -> "(s := "^(string_of_term t)^")") xs) in  
   "(let "^args^" in "^(string_of_term t)^")"*)
   | Int i -> string_of_int i
   | Lt (t1, t2) -> "("^(string_of_term t1)^" < "^(string_of_term t2)^")"
@@ -1035,7 +1035,8 @@ let rec get_args_isfrms (t : term) : (term * bool) list =
    match get_expr t with
    | True | False | Int _ -> raise (Debug ("| get_args_isfrms : attempting congruence over constants |"))
    | Forall _ -> raise (Debug ("| get_args_isfrms : congruence over forall application unsupported |"))
-   (* | Let (xs, t) -> TODO: need to look at t after let substitution raise (Debug ("| get_args_isfrms : congruence over lets unsupported |")) *)
+   (* TODO: need to look at t after let substitution *)
+   (* | Let (xs, t) -> raise (Debug ("| get_args_isfrms : congruence over lets unsupported |")) *)
    | Var _ -> raise (Debug ("| get_args_isfrms : attempting congruence over variable application |"))
    | Not x ->  [(x, true)]
    | UMinus x -> [(x, false)]

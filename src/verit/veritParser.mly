@@ -50,16 +50,16 @@
 %token <string> SYMBOL
 %token <string> ATSYMBOL
 %token <string> ISYMBOL
-%token <string> SPECCONST
-%token <string> KEYWORD
-%token <string> STRING
+// %token <string> SPECCONST
+// %token <string> KEYWORD
+// %token <string> STRING
 %token <int> INT
 %token <Big_int.big_int> BIGINT
 
-%token LPAREN RPAREN EOF EOL COLON BANG COLEQ DQUOTE
+%token LPAREN RPAREN EOF EOL BANG COLEQ DQUOTE
 %token COLRULE COLSTEP COLARGS COLPREMISES COLDISCHARGE
-%token ASSUME STEP ANCHOR DEFINEFUN CL ASTOK CHOICE
-%token LET FORALL EXISTS MATCH TINT TBOOL NAMED
+%token ASSUME STEP ANCHOR CL 
+%token FORALL TINT TBOOL NAMED
 
 %token TRUE FALSE NOT IMPLIES AND OR XOR DIST ITE
 %token NOTNOT HOLE
@@ -82,7 +82,10 @@
 %token BBSHL BBSHR BVAND BVOR BVXOR BVADD BVMUL BVULT 
 %token BVSLT BVULE BVSLE BVCONC BVEXTR BVZEXT BVSEXT
 %token BVNOT BVNEG BVSHL BVSHR
-%token <string> BITV*)
+%token <string> BITV
+
+%token ASTOK CHOICE COLON DEFINEFUN EXISTS MATCH LET
+*)
 
 %start proof
 %type <VeritAst.certif> proof
@@ -97,6 +100,7 @@
 %type <string list> nonempty_list(argument)
 %type <VeritAst.step list> nonempty_list(line)
 %type <(string * VeritAst.typ) list> nonempty_list(sorted_var)
+// %type <(string * VeritAst.term) list> nonempty_list(var_binding)
 %type <VeritAst.term list> nonempty_list(term)
 %type <(string list) option> option(arguments)
 %type <VeritAst.params option> option(premises)
@@ -104,6 +108,7 @@
 %type <VeritAst.rule> rulename
 %type <VeritAst.typ> sort
 %type <string * VeritAst.typ> sorted_var
+// %type <string * VeritAst.term> var_binding
 %type <VeritAst.step> subproof
 %type <VeritAst.step list> subproofline
 %type <VeritAst.term> term
