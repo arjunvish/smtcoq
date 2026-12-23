@@ -1,0 +1,6 @@
+(set-logic QF_UF)
+(declare-fun a () Bool)
+(assert (let ((x a)) x))
+(assert (not a))
+(check-sat)
+(exit)

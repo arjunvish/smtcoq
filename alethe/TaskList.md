@@ -189,7 +189,7 @@ follow approach 2. The approach 1 set up stays and can be extended or
 reduced on a case-by-case basis.
 
 Tasks:
-- [ ] Ask Claude to run this experiment: scan all the proof files,
+- [x] Ask Claude to run this experiment: scan all the proof   files,
     both from veriT and cvc5 and make a list of all the rules covered by 
     the benchmarks along with the number of occurrences of each rule and
-    whether that rule is aleady supported by SmtCertif, or not.
+    whether that rule is aleady supported by SmtCertif, or not. Results in `~/alethe/RuleStats.md`.

@@ -1,0 +1,3 @@
+(assume h1 (let ((x a)) x))
+(assume h2 (not a))
+(step t3 (cl) :rule resolution :premises (h1 h2))
