@@ -107,9 +107,8 @@ so that it removes `let`s from the veriT proofs.
       cvc5's version of test 7 from the sanity check tests currently fails.
 
 
-### Update to coq8.17
-- [ ] Update this branch to coq8.17. It currently runs coq8.13. Most of 
-      this port is done and resides in the 
+### Update to rocq
+- [ ] Update this branch to rocq. It currently runs coq8.13. A port   to coq8.17 is done and resides in the 
       [veritAstBackup](https://github.com/arjunvish/smtcoq/tree/veritAstBackup) 
       branch, but it has some issues. Specifically, `make` wasn't 
       installing the plug-in fully. I needed to run `make install` to have 
