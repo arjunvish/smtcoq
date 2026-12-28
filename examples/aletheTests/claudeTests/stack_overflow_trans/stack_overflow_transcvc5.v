@@ -11,9 +11,8 @@
    time scales worse than linearly with N even on the fixed code, so very large N may just time
    out instead of demonstrating anything new. *)
 
-Add Rec LoadPath "../../../../src" as SMTCoq.
-Require Import SMTCoq.SMTCoq.
-Require Import Bool.
+From SMTCoq Require Import SMTCoq.
+From Stdlib Require Import Bool.
 
 Section StackOverflowTrans.
   Verit_Checker "stack_overflow_trans.smt2" "stack_overflow_trans.cvc5pf".

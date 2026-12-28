@@ -1,10 +1,8 @@
-Add Rec LoadPath "../../../src" as SMTCoq.
-
-Require Import SMTCoq.SMTCoq.
-Require Import Bool.
+From SMTCoq Require Import SMTCoq.
+From Stdlib Require Import Bool.
    
-Require Import ZArith.
-Require Import Int31.
+From Stdlib Require Import ZArith.
+From Stdlib Require Import Uint63.
    
 Section Test.
   Verit_Checker "testtaut.smt2" "testtaut.pf".

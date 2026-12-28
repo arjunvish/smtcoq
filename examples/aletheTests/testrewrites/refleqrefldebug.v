@@ -1,8 +1,7 @@
-Add Rec LoadPath "/home/arjun/Desktop/smtcoq/arjunvish-smtcoq-veritAst/smtcoq/src" as SMTCoq.
-Require Import SMTCoq.SMTCoq.
-Require Import Bool.
-Require Import Int31.
-Local Open Scope int31_scope.
+From SMTCoq Require Import SMTCoq.
+From Stdlib Require Import Bool.
+From Stdlib Require Import Uint63.
+Local Open Scope uint63_scope.
 
 Section TestrefleqreflDebug.
   Parse_certif_verit t_i2 t_func2 t_atom2 t_form2 root2 used_roots2 trace2

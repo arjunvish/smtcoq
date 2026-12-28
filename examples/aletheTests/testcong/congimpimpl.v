@@ -10,22 +10,20 @@
 (**************************************************************************)
 
 
-(* [Require Import SMTCoq.SMTCoq.] loads the SMTCoq library.
+(* [From SMTCoq Require Import SMTCoq.] loads the SMTCoq library.
    If you are using native-coq instead of Coq 8.9, replace it with:
      Require Import SMTCoq.
    *)
-   Add Rec LoadPath "/home/arjun/Desktop/smtcoq/arjunvish-smtcoq-veritAst/smtcoq/src" as SMTCoq.
-
-   Require Import SMTCoq.SMTCoq.
-   Require Import Bool.
+   From SMTCoq Require Import SMTCoq.
+   From Stdlib Require Import Bool.
    
-   Require Import ZArith.
-   Require Import Int31.
+   From Stdlib Require Import ZArith.
+   From Stdlib Require Import Uint63.
    
-   (*Local Open Scope int63_scope.*)
-   Local Open Scope int31_scope.
+   (*Local Open Scope uint63_scope.*)
+   Local Open Scope uint63_scope.
    Local Open Scope array_scope.
-   Local Open Scope int63_scope.
+   Local Open Scope uint63_scope.
    
    Section CongP.
      Verit_Checker "/home/arjun/Desktop/smtcoq/arjunvish-smtcoq-veritAst/smtcoq/examples/aletheTests/testcong/congimpimpl.smt2" "/home/arjun/Desktop/smtcoq/arjunvish-smtcoq-veritAst/smtcoq/examples/aletheTests/testcong/congimpimpl.pf".

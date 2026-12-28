@@ -1,7 +1,7 @@
 (**************************************************************************)
 (*                                                                        *)
 (*     SMTCoq                                                             *)
-(*     Copyright (C) 2011 - 2022                                          *)
+(*     Copyright (C) 2011 - 2026                                          *)
 (*                                                                        *)
 (*     See file "AUTHORS" for the list of authors                         *)
 (*                                                                        *)
@@ -10,6 +10,7 @@
 (**************************************************************************)
 
 
+open Common
 open SmtAtom
 open SmtForm
 open Ast
@@ -59,75 +60,75 @@ let cl_cpt = ref 0
 
 
 let get_rule = function
-  | Reso -> VeritSyntax.Reso
-  | Weak -> VeritSyntax.Weak
-  | Or -> VeritSyntax.Or
-  | Orp -> VeritSyntax.Orp
-  | Imp -> VeritSyntax.Imp
-  | Impp -> VeritSyntax.Impp
-  | Nand -> VeritSyntax.Nand
-  | Andn -> VeritSyntax.Andn
-  | Nimp1 -> VeritSyntax.Nimp1
-  | Nimp2 -> VeritSyntax.Nimp2
-  | Impn1 -> VeritSyntax.Impn1
-  | Impn2 -> VeritSyntax.Impn2
-  | Nor -> VeritSyntax.Nor
-  | Orn -> VeritSyntax.Orn
-  | And -> VeritSyntax.And
-  | Andp -> VeritSyntax.Andp
-  | Equ1 -> VeritSyntax.Equ1
-  | Equ2 -> VeritSyntax.Equ2
-  | Nequ1 -> VeritSyntax.Nequ1
-  | Nequ2 -> VeritSyntax.Nequ2
-  | Equp1 -> VeritSyntax.Equp1
-  | Equp2 -> VeritSyntax.Equp2
-  | Equn1 -> VeritSyntax.Equn1
-  | Equn2 -> VeritSyntax.Equn2
-  | Xor1 -> VeritSyntax.Xor1
-  | Xor2 -> VeritSyntax.Xor2
-  | Xorp1 -> VeritSyntax.Xorp1
-  | Xorp2 -> VeritSyntax.Xorp2
-  | Xorn1 -> VeritSyntax.Xorn1
-  | Xorn2 -> VeritSyntax.Xorn2
-  | Nxor1 -> VeritSyntax.Nxor1
-  | Nxor2 -> VeritSyntax.Nxor2
-  | Itep1 -> VeritSyntax.Itep1
-  | Itep2 -> VeritSyntax.Itep2
-  | Iten1 -> VeritSyntax.Iten1
-  | Iten2 -> VeritSyntax.Iten2
-  | Ite1 -> VeritSyntax.Ite1
-  | Ite2 -> VeritSyntax.Ite2
-  | Nite1 -> VeritSyntax.Nite1
-  | Nite2 -> VeritSyntax.Nite2
-  | Eqtr -> VeritSyntax.Eqtr
-  | Eqcp -> VeritSyntax.Eqcp
-  | Eqco -> VeritSyntax.Eqco
-  | Eqre -> VeritSyntax.Eqre
-  | Lage -> VeritSyntax.Lage
-  | Flat -> VeritSyntax.Flat
-  | Hole -> VeritSyntax.Hole
-  | True -> VeritSyntax.True
-  | Fals -> VeritSyntax.Fals
-  | Bbva -> VeritSyntax.Bbva
-  | Bbconst -> VeritSyntax.Bbconst
-  | Bbeq -> VeritSyntax.Bbeq
-  | Bbdis -> VeritSyntax.Bbdis
-  | Bbop -> VeritSyntax.Bbop
-  | Bbadd -> VeritSyntax.Bbadd
-  | Bbmul -> VeritSyntax.Bbmul
-  | Bbult -> VeritSyntax.Bbult
-  | Bbslt -> VeritSyntax.Bbslt
-  | Bbshl -> VeritSyntax.Bbshl
-  | Bbshr -> VeritSyntax.Bbshr
-  | Bbnot -> VeritSyntax.Bbnot
-  | Bbneg -> VeritSyntax.Bbneg
-  | Bbconc -> VeritSyntax.Bbconc
-  | Bbextr -> VeritSyntax.Bbextr
-  | Bbzext -> VeritSyntax.Bbzext
-  | Bbsext -> VeritSyntax.Bbsext
-  | Row1 -> VeritSyntax.Row1
-  | Row2 -> VeritSyntax.Row2
-  | Exte -> VeritSyntax.Exte
+  | Reso -> Syntax.Reso
+  | Weak -> Syntax.Weak
+  | Or -> Syntax.Or
+  | Orp -> Syntax.Orp
+  | Imp -> Syntax.Imp
+  | Impp -> Syntax.Impp
+  | Nand -> Syntax.Nand
+  | Andn -> Syntax.Andn
+  | Nimp1 -> Syntax.Nimp1
+  | Nimp2 -> Syntax.Nimp2
+  | Impn1 -> Syntax.Impn1
+  | Impn2 -> Syntax.Impn2
+  | Nor -> Syntax.Nor
+  | Orn -> Syntax.Orn
+  | And -> Syntax.And
+  | Andp -> Syntax.Andp
+  | Equ1 -> Syntax.Equ1
+  | Equ2 -> Syntax.Equ2
+  | Nequ1 -> Syntax.Nequ1
+  | Nequ2 -> Syntax.Nequ2
+  | Equp1 -> Syntax.Equp1
+  | Equp2 -> Syntax.Equp2
+  | Equn1 -> Syntax.Equn1
+  | Equn2 -> Syntax.Equn2
+  | Xor1 -> Syntax.Xor1
+  | Xor2 -> Syntax.Xor2
+  | Xorp1 -> Syntax.Xorp1
+  | Xorp2 -> Syntax.Xorp2
+  | Xorn1 -> Syntax.Xorn1
+  | Xorn2 -> Syntax.Xorn2
+  | Nxor1 -> Syntax.Nxor1
+  | Nxor2 -> Syntax.Nxor2
+  | Itep1 -> Syntax.Itep1
+  | Itep2 -> Syntax.Itep2
+  | Iten1 -> Syntax.Iten1
+  | Iten2 -> Syntax.Iten2
+  | Ite1 -> Syntax.Ite1
+  | Ite2 -> Syntax.Ite2
+  | Nite1 -> Syntax.Nite1
+  | Nite2 -> Syntax.Nite2
+  | Eqtr -> Syntax.Eqtr
+  | Eqcp -> Syntax.Eqcp
+  | Eqco -> Syntax.Eqco
+  | Eqre -> Syntax.Eqre
+  | Lage -> Syntax.Lage
+  | Flat -> Syntax.Flat
+  | Hole -> Syntax.Hole
+  | True -> Syntax.True
+  | Fals -> Syntax.Fals
+  | Bbva -> Syntax.Bbva
+  | Bbconst -> Syntax.Bbconst
+  | Bbeq -> Syntax.Bbeq
+  | Bbdis -> Syntax.Bbdis
+  | Bbop -> Syntax.Bbop
+  | Bbadd -> Syntax.Bbadd
+  | Bbmul -> Syntax.Bbmul
+  | Bbult -> Syntax.Bbult
+  | Bbslt -> Syntax.Bbslt
+  | Bbshl -> Syntax.Bbshl
+  | Bbshr -> Syntax.Bbshr
+  | Bbnot -> Syntax.Bbnot
+  | Bbneg -> Syntax.Bbneg
+  | Bbconc -> Syntax.Bbconc
+  | Bbextr -> Syntax.Bbextr
+  | Bbzext -> Syntax.Bbzext
+  | Bbsext -> Syntax.Bbsext
+  | Row1 -> Syntax.Row1
+  | Row2 -> Syntax.Row2
+  | Exte -> Syntax.Exte
 
 let string_of_rule = function
   | Reso -> "resolution"
@@ -391,21 +392,20 @@ let rec term_smtcoq_old t =
       | Some (n, [a]) when n == H.uminus_Int ->
         Form.Atom (Atom.mk_opp ra (term_smtcoq_atom a))
       | Some (n, _) ->
-        Format.eprintf "\nTerm: %a\n@." print_term t;
-        failwith ("LFSC function symbol "^Hstring.view n^" not supported.")
+        RocqInterface.raise_error "LFSC function symbol %s not supported" (Hstring.view n)
       | _ -> assert false
     end
 
-  | Rat _ -> failwith ("LFSC rationals not supported")
-  | Type -> failwith ("LFSC Type not supported")
-  | Kind -> failwith ("LFSC Kind not supported")
-  | Mpz -> failwith ("LFSC mpz not supported")
-  | Mpq -> failwith ("LFSC mpq not supported")
-  | Pi _ -> failwith ("LFSC pi abstractions not supported")
-  | Lambda _ -> failwith ("LFSC lambda abstractions not supported")
-  | Hole _ -> failwith ("LFSC holes not supported")
-  | Ptr _ -> failwith ("LFSC Ptr not supported")
-  | SideCond _ -> failwith ("LFSC side conditions not supported")
+  | Rat _ -> RocqInterface.raise_error "LFSC rationals not supported"
+  | Type -> RocqInterface.raise_error "LFSC Type not supported"
+  | Kind -> RocqInterface.raise_error "LFSC Kind not supported"
+  | Mpz -> RocqInterface.raise_error "LFSC mpz not supported"
+  | Mpq -> RocqInterface.raise_error "LFSC mpq not supported"
+  | Pi _ -> RocqInterface.raise_error "LFSC pi abstractions not supported"
+  | Lambda _ -> RocqInterface.raise_error "LFSC lambda abstractions not supported"
+  | Hole _ -> RocqInterface.raise_error "LFSC holes not supported"
+  | Ptr _ -> RocqInterface.raise_error "LFSC Ptr not supported"
+  | SideCond _ -> RocqInterface.raise_error "LFSC side conditions not supported"
   | _ -> assert false
 
 
@@ -447,8 +447,7 @@ and uncurry acc t = match app_name t, acc with
        Form.Atom (Atom.get ra (Aapp (SmtMaps.get_fun (Hstring.view n), args)))
      | _ -> assert false)
   | _ ->
-    eprintf "uncurry fail: %a@." Ast.print_term t;
-    assert false
+    RocqInterface.raise_error "uncurry fail: %a@." Ast.print_term t
 
 (* Endianness dependant: LFSC big endian -> SMTCoq little endian *)
 and bblt_lits acc t = match name t with
@@ -518,10 +517,10 @@ let mk_clause ?(reuse=true) rule cl args =
   match new_clause_id ~reuse cl with
   | NewCl id ->
     if show_veritproof then
-      eprintf "%d:(%s %a %a)@." id (string_of_rule rule)
+      RocqInterface.raise_debug "%d:(%s %a %a)@." id (string_of_rule rule)
         print_clause cl
         (fun fmt -> List.iter (fprintf fmt " %d")) args;
-    VeritSyntax.mk_clause (id, (get_rule rule), cl, args)
+    Syntax.mk_clause (id, get_rule rule, cl, args)
   | OldCl id ->
     (* Format.eprintf "old_clause %d@." id; *)
     id
@@ -537,8 +536,8 @@ let mk_input name formula =
    | NewCl id ->
      register_clause_id cl id;
      HS.add inputs name id;
-     if show_veritproof then eprintf "%d:input  %a@." id print_clause cl;
-     VeritSyntax.mk_clause (id, VeritSyntax.Inpu, cl, []) |> ignore
+     if show_veritproof then RocqInterface.raise_debug "%d:input  %a@." id print_clause cl;
+     Syntax.mk_clause (id, Syntax.Inpu, cl, []) |> ignore
    | OldCl _ -> ()
 
 
@@ -548,8 +547,8 @@ let mk_admit_preproc name formula =
    | NewCl id ->
      register_clause_id cl id;
      HS.add inputs name id;
-     if show_veritproof then eprintf "%d:hole  %a@." id print_clause cl;
-     VeritSyntax.mk_clause (id, VeritSyntax.Hole, cl, []) |> ignore
+     if show_veritproof then RocqInterface.raise_debug "%d:hole  %a@." id print_clause cl;
+     Syntax.mk_clause (id, Syntax.Hole, cl, []) |> ignore
    | OldCl _ -> ()
 
 

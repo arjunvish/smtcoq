@@ -9,15 +9,13 @@
 (*                                                                        *)
 (**************************************************************************)
 
-Add Rec LoadPath "../../../src" as SMTCoq.
+From SMTCoq Require Import SMTCoq.
+From Stdlib Require Import Bool.
 
-Require Import SMTCoq.SMTCoq.
-Require Import Bool.
+From Stdlib Require Import ZArith.
+From Stdlib Require Import Uint63.
 
-Require Import ZArith.
-Require Import Int31.
-
-Local Open Scope int31_scope.
+Local Open Scope uint63_scope.
 
 Section Test6.
      Verit_Checker "test6.smt2" "test6.veritpf".

@@ -7,9 +7,8 @@
    \"-1\" not found" since "-1" isn't a declared function. The actual refutation (a0/t0/t2)
    doesn't involve arithmetic at all, to isolate the lexer issue from unrelated LIA machinery. *)
 
-Add Rec LoadPath "../../../../src" as SMTCoq.
-Require Import SMTCoq.SMTCoq.
-Require Import Bool.
+From SMTCoq Require Import SMTCoq.
+From Stdlib Require Import Bool.
 
 Section LexerNegativeInt.
   Verit_Checker "lexer_negative_int.smt2" "lexer_negative_int.cvc5pf".

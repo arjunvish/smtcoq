@@ -1,8 +1,7 @@
-Add Rec LoadPath "../../src" as SMTCoq.
-Require Import SMTCoq.SMTCoq.
-Require Import Bool. 
-Require Import Int31. 
-Local Open Scope int31_scope.
+From SMTCoq Require Import SMTCoq.
+From Stdlib Require Import Bool. 
+From Stdlib Require Import Uint63. 
+Local Open Scope uint63_scope.
 
 Section thesistest6smt2debug.
 

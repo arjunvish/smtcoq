@@ -14,9 +14,8 @@
    literals in the result, and the certificate stops concluding the empty clause even though
    every individual Res/Weaken step it goes through remains locally valid. *)
 
-Add Rec LoadPath "../../../../src" as SMTCoq.
-Require Import SMTCoq.SMTCoq.
-Require Import Bool.
+From SMTCoq Require Import SMTCoq.
+From Stdlib Require Import Bool.
 
 Section NestedSubproof.
   Verit_Checker "nested_subproof.smt2" "nested_subproof.cvc5pf".

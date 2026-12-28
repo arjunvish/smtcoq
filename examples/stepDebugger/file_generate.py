@@ -52,7 +52,7 @@ Takes 1. a string - the Coq debug file name
       Runs coqc on the debug file, returns output as a string
 '''
 def run_coqc(fname):
-    coqc = subprocess.run(['coqc', fname], text=True, capture_output=True)
+    coqc = subprocess.run(['rocq', 'c', fname], text=True, capture_output=True)
     coqcop = coqc.stdout #output to be parsed
     return coqcop
 
@@ -62,11 +62,10 @@ Takes 1. an file - the coq debug file
 '''
 def initialWrite(f):
     f.write(
-        "Add Rec LoadPath \"../../src\" as SMTCoq.\n"
-        "Require Import SMTCoq.SMTCoq.\n"
-        "Require Import Bool. \n" 
-        "Require Import Int31. \n"  
-        "Local Open Scope int31_scope.\n"
+        "From SMTCoq Require Import SMTCoq.\n"
+        "From Stdlib Require Import Bool.\n" 
+        "From Stdlib Require Import Uint63.\n"  
+        "Local Open Scope uint63_scope.\n"
         "\n"
         "Section " + name +"run.\n" 
             "\n"

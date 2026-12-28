@@ -21,12 +21,11 @@
    this file is a minimal, standalone, hand-written reproduction of the same shape,
    confirmed to return `false` before this fix and `true` after it. *)
 
-Add Rec LoadPath "../../../../src" as SMTCoq.
-Require Import SMTCoq.SMTCoq.
-Require Import Bool.
-Require Import ZArith.
-Require Import Int31.
-Local Open Scope int31_scope.
+From SMTCoq Require Import SMTCoq.
+From Stdlib Require Import Bool.
+From Stdlib Require Import ZArith.
+From Stdlib Require Import Uint63.
+Local Open Scope uint63_scope.
 
 Section EqCongruentPredPolarity.
   Verit_Checker "eqcongruentpred_polarity.smt2" "eqcongruentpred_polarity.veritpf".

@@ -1,7 +1,8 @@
+open Common
 open SmtBtype
 open SmtAtom
 open SmtForm
-open VeritSyntax
+open Syntax
 
 
 
@@ -284,7 +285,7 @@ let process_cl (c : clause) : SmtAtom.Form.t list =
                      | Form.NotWellTyped frm -> raise (Debug ("| process_cl: formula "^
                         (Form.pform_to_string frm)^" is not well-typed |"))) c
 
-let process_rule (r: rule) : VeritSyntax.typ =
+let process_rule (r: rule) : Syntax.typ =
   match r with
   | AssumeAST -> Assume
   | TrueAST -> True
@@ -5364,14 +5365,14 @@ let preprocess_certif (c: certif) : certif =
   c12) with
   | Debug s -> raise (Debug ("| VeritAst.preprocess_certif: failed to preprocess |"^s))
 
-let process_certif (c : certif) : VeritSyntax.id list =
+let process_certif (c : certif) : Syntax.id list =
   (* Tail-recursive and split into two passes: 
      1. mk_clause runs left-to-right, in original certificate order; 
      2. each step is linked to its immediate successor *)
-  let rec build (acc : VeritSyntax.id list) (c : certif) : VeritSyntax.id list =
+  let rec build (acc : Syntax.id list) (c : certif) : Syntax.id list =
     match c with
     | (i, r, cl, p, a) :: t ->
-        let i' = VeritSyntax.id_of_string i in
+        let i' = Syntax.id_of_string i in
         let r' = try process_rule r with
                  | Debug s -> raise (Debug
                     ("| VeritAst.process_certif: can't process clause at id "
@@ -5381,8 +5382,8 @@ let process_certif (c : certif) : VeritSyntax.id list =
                               (Form.pform_to_string p)^" is not well-typed at id "^i))
                  | Debug s -> raise (Debug ("| VeritAst.process_certif: can't process clause at id "
                               ^i^" |"^s)) in
-        let p' = List.map (VeritSyntax.id_of_string) p in
-        let a' = List.map (VeritSyntax.id_of_string) a in
+        let p' = List.map (Syntax.id_of_string) p in
+        let a' = List.map (Syntax.id_of_string) a in
         let res = mk_clause (i', r', cl', p', a') in
         build (res :: acc) t
     | [] -> acc
@@ -5390,7 +5391,7 @@ let process_certif (c : certif) : VeritSyntax.id list =
   let results_rev = build [] c in
   (* results_rev is in reverse (last step first); for consecutive `x :: y :: _`, `y` immediately
      precedes `x` in original order, so link `y` (earlier) to `x` (later). *)
-  let rec link_pairs (l : VeritSyntax.id list) : unit =
+  let rec link_pairs (l : Syntax.id list) : unit =
     match l with
     | x :: (y :: _ as rest) ->
         (try SmtTrace.link (get_clause y) (get_clause x) with

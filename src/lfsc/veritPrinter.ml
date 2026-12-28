@@ -1,7 +1,7 @@
 (**************************************************************************)
 (*                                                                        *)
 (*     SMTCoq                                                             *)
-(*     Copyright (C) 2011 - 2022                                          *)
+(*     Copyright (C) 2011 - 2026                                          *)
 (*                                                                        *)
 (*     See file "AUTHORS" for the list of authors                         *)
 (*                                                                        *)
@@ -10,10 +10,11 @@
 (**************************************************************************)
 
 
+open Common
 open Format
 open Ast
 open Builtin
-open Translator_sig  
+open Translator_sig
 
 
 type lit = term
@@ -186,7 +187,7 @@ let rec print_apply fmt t = match app_name t with
   | Some (n, [_; _; f; a]) when n == H.apply ->
     fprintf fmt "%a %a" print_apply f print_term a
   | _ -> print_term fmt t
-  
+
 
 (* Endianness dependant: LFSC big endian -> SMTCoq little endian *)
 and print_bblt fmt t = match name t with
@@ -300,8 +301,7 @@ and print_term fmt t =
           (fun fmt -> List.iter (fprintf fmt " %a" print_term)) l
 
       | None ->
-        eprintf "Could not translate term %a@." Ast.print_term t;
-        assert false
+        RocqInterface.raise_error "Could not translate term %a@." Ast.print_term t
 
 
 let print_term fmt t = print_term fmt t (* (get_real t) *)
@@ -328,9 +328,9 @@ let rec print_clause elim_or fmt t = match name t with
 let print_clause_elim_or fmt t = fprintf fmt "(%a)" (print_clause true) t
 
 let print_clause fmt t = fprintf fmt "(%a)" (print_clause false) t
-  
 
-let rec to_clause acc t = match name t with
+
+let rec to_clause (acc:clause) (t:term) : clause = match name t with
   | Some n when n == H.cln || n == H.tfalse -> acc
   | Some n -> t :: acc
   | None ->
@@ -350,7 +350,7 @@ let rec to_clause acc t = match name t with
     | _ -> t :: acc
 
 
-let to_clause = to_clause [] 
+let to_clause : term -> clause = to_clause []
 
 
 let rec print_clause fmt = function
@@ -381,7 +381,7 @@ let clause_mod_eqsymm cl =
     ) [[]] cl
 
 
-      
+
 let rec normalize_eq_symm p = match app_name p with
   | Some (n, [ty; a; b]) when n == H.eq && compare_term a b > 0 ->
     let eqt = match value p with App (eqt, _ ) -> eqt | _ -> assert false in
@@ -490,4 +490,3 @@ let clear () =
   (* HT.clear termalias_tbl; *)
   cl_cpt := 0;
   cpt := 0
-  

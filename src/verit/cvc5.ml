@@ -10,6 +10,7 @@
 (**************************************************************************)
 
 
+open Common
 open SmtMisc
 open CoqTerms
 open SmtTrace
@@ -63,7 +64,7 @@ let import_trace ra_quant rf_quant filename first lsmt =
   let chan = open_in filename in
   let lexbuf = Lexing.from_channel chan in
   try
-    let cert = VeritParser.proof VeritLexer.token lexbuf in
+    let cert = Parser.proof Lexer.token lexbuf in
     let cert' = VeritAst.preprocess_certif cert in
     try
       let cert_proc = VeritAst.process_certif cert' in
@@ -71,12 +72,12 @@ let import_trace ra_quant rf_quant filename first lsmt =
       let confl_num = List.nth cert_proc ((List.length cert_proc) - 1) in
          close_in chan;
          let cfirstcl =
-          try VeritSyntax.get_clause first_num with
-            | VeritSyntax.Debug s -> raise (VeritSyntax.Debug 
+          try Syntax.get_clause first_num with
+            | Syntax.Debug s -> raise (Syntax.Debug 
                 ("| Cvc5.import_trace: fetching first certif step |"^s)) in
          let conflcl =
-          try VeritSyntax.get_clause confl_num with
-            | VeritSyntax.Debug s -> raise (VeritSyntax.Debug
+          try Syntax.get_clause confl_num with
+            | Syntax.Debug s -> raise (Syntax.Debug
                 ("| Cvc5.import_trace: fetching last certif step |"^s)) in
          let cfirst = ref cfirstcl in
          let confl = ref conflcl in
@@ -84,10 +85,10 @@ let import_trace ra_quant rf_quant filename first lsmt =
          begin match first with
          | None -> ()
          | Some _ ->
-            let init_index = VeritSyntax.init_index lsmt re_hash in
+            let init_index = Syntax.init_index lsmt re_hash in
             let cf, lr = order_roots init_index !cfirst in
             cfirst := cf;
-            let to_add = VeritSyntax.qf_to_add (List.tl lr) in
+            let to_add = Syntax.qf_to_add (List.tl lr) in
             let to_add =
               (match first, !cfirst.value with
                | Some (root, l), Some [fl] when init_index fl = 1 && not (Form.equal l (re_hash fl)) ->
@@ -102,29 +103,31 @@ let import_trace ra_quant rf_quant filename first lsmt =
          occur !confl;
          (alloc !cfirst, !confl)
     with
-    | VeritSyntax.Debug s -> CoqInterface.error ("Cvc5.import_trace (VeritSyntax.Debug)\nPosition: "^(print_position lexbuf)
-        ^"\nMessage: "^s^"\nCertificate:\n"^(VeritAst.string_of_certif (cert'))^"\nHash Table:\n"^(VeritSyntax.clauses_to_string))
-    | Failure f -> CoqInterface.error ("Cvc5.import_trace (Failure)\nPosition: "^(print_position lexbuf)^"\nMessage: "^f)
-    | _ -> CoqInterface.error ("Cvc5.import_trace\nPosition: "^(print_position lexbuf))
+    | Syntax.Debug s -> RocqInterface.raise_error "%s" ("Cvc5.import_trace (VeritSyntax.Debug)\nPosition: "^(print_position lexbuf)
+        ^"\nMessage: "^s^"\nCertificate:\n"^(VeritAst.string_of_certif (cert'))^"\nHash Table:\n"^(Syntax.clauses_to_string))
+    | Failure f -> RocqInterface.raise_error "%s" ("Cvc5.import_trace (Failure)\nPosition: "^(print_position lexbuf)^"\nMessage: "^f)
+    | _ -> RocqInterface.raise_error "%s" ("Cvc5.import_trace\nPosition: "^(print_position lexbuf))
   with
-  | VeritParser.Error -> CoqInterface.error ("Cvc5.import_trace (VeritParser.Error)\nPosition: "^(print_position lexbuf))
+  | Parser.Error -> RocqInterface.raise_error "%s" ("Cvc5.import_trace (VeritParser.Error)\nPosition: "^(print_position lexbuf))
 
 
 let clear_all () =
   SmtTrace.clear ();
   SmtMaps.clear ();
   VeritAst.clear_sterms ();
-  VeritSyntax.clear ()
+  Syntax.clear ()
 
 
 let import_all fsmt fproof =
   clear_all ();
+  let fsmt = RocqInterface.resolve_file_path fsmt in
+  let fproof = RocqInterface.resolve_file_path fproof in
   let rt = SmtBtype.create () in
   let ro = Op.create () in
-  let ra = VeritSyntax.ra in
-  let rf = VeritSyntax.rf in
-  let ra_quant = VeritSyntax.ra_quant in
-  let rf_quant = VeritSyntax.rf_quant in
+  let ra = Syntax.ra in
+  let rf = Syntax.rf in
+  let ra_quant = Syntax.ra_quant in
+  let rf_quant = Syntax.rf_quant in
   let roots = Smtlib2_genConstr.import_smtlib2 rt ro ra rf fsmt in
   let (max_id, confl) = import_trace ra_quant rf_quant fproof None [] in
   (rt, ro, ra, rf, roots, max_id, confl)
@@ -150,18 +153,30 @@ let checker fsmt fproof =
 (******************************************************************************)
 
 let export out_channel rt ro lsmt =
+  (* Print multi-line comments
+     CK: I wouldn't be surprised if we can do better *)
+  let print_string_comment fmt s =
+    let l = String.split_on_char '\n' s in
+    List.iter (fun s' -> Format.fprintf fmt "; %s@." s') l
+  in
+
   let fmt = Format.formatter_of_out_channel out_channel in
   Format.fprintf fmt "(set-logic UFLIA)@.";
 
   List.iter (fun (i,t) ->
-    let s = "Tindex_"^(string_of_int i) in
-    SmtMaps.add_btype s (Tindex t);
+    let bt = Tindex t in
+    let s = Format.asprintf "%a" SmtBtype.to_smt_indexed t in
+    SmtMaps.add_btype s bt;
+    let ss = Format.asprintf "%a" SmtBtype.pp_indexed t in
+    print_string_comment fmt ss;
     Format.fprintf fmt "(declare-sort %s 0)@." s
   ) (SmtBtype.to_list rt);
 
   List.iter (fun (i,dom,cod,op) ->
-    let s = "op_"^(string_of_int i) in
+    let s = Format.asprintf "%a" SmtAtom.to_smt_in i in
     SmtMaps.add_fun s op;
+    let ss = Format.asprintf "%a" SmtAtom.pp_indexed op in
+    print_string_comment fmt ss;
     Format.fprintf fmt "(declare-fun %s (" s;
     let is_first = ref true in
     Array.iter (fun t -> if !is_first then is_first := false else Format.fprintf fmt " "; SmtBtype.to_smt fmt t) dom;
@@ -170,27 +185,40 @@ let export out_channel rt ro lsmt =
     Format.fprintf fmt ")@."
   ) (Op.to_list ro);
 
-  List.iter (fun u -> Format.fprintf fmt "(assert ";
-                      Form.to_smt fmt u;
-                      Format.fprintf fmt ")\n") lsmt;
+  let print_assert c u =
+    let c =
+      let l = String.length c in
+      if l > 7 && String.equal (String.sub c 0 7) "SMTCoq_" then
+        String.sub c 7 (l-7)
+      else
+        c
+    in
+    print_string_comment fmt c;
+    Format.fprintf fmt "(assert %a)\n" (fun f -> Form.to_smt f) u
+  in
+  List.iter (fun (c, u) -> print_assert c u) lsmt;
 
   Format.fprintf fmt "(check-sat)\n(exit)@."
 
 exception Unknown
 
-let call_cvc5 _ rt ro ra_quant rf_quant first lsmt =
+let cvc5_warning = RocqInterface.raise_warning ~name:"cvc5-warning"
+    Pp.(fun w -> str "cvc5 outputted the warning:" ++ spc() ++ str w)
+
+let call_cvc5 _ _ rt ro ra_quant rf_quant first lsmt =
   let (filename, outchan) = Filename.open_temp_file "cvc5_coq" ".smt2" in
   export outchan rt ro lsmt;
   close_out outchan;
   let logfilename = Filename.chop_extension filename ^ ".vtlog" in
   let wname, woc = Filename.open_temp_file "warnings_cvc5" ".log" in
   close_out woc;
-  let command = "cvc5 --dump-proofs --proof-prune-input --proof-format-mode=alethe --simplification=none --dag-thres=0 --lang=smt2 --proof-granularity=dsl-rewrite " ^ filename ^ " | tail -n +2 > " ^ logfilename ^ " 2> " ^ wname in
-  Format.eprintf "%s@." command;
+  (* Only keep the proof: drop the answer and the parentheses around it *)
+  let command = "cvc5 --dump-proofs --proof-prune-input --proof-format-mode=alethe --simplification=none --dag-thres=0 --lang=smt2 --proof-granularity=dsl-rewrite " ^ filename ^ " | sed -e '/^unsat$/d' -e '/^($/d' -e '/^)$/d' > " ^ logfilename ^ " 2> " ^ wname in
+  RocqInterface.raise_debug "%s" command;
   let t0 = Sys.time () in
   let exit_code = Sys.command command in
   let t1 = Sys.time () in
-  Format.eprintf "cvc5 = %.5f@." (t1-.t0);
+  RocqInterface.raise_debug "cvc5 = %.5f" (t1 -. t0);
 
   let win = open_in wname in
 
@@ -202,25 +230,25 @@ let call_cvc5 _ rt ro ra_quant rf_quant first lsmt =
         if l = "warning : proof_done: status is still open" then
           raise Unknown
         else if l = "Invalid memory reference" then
-          CoqInterface.warning "cvc5-warning" ("cvc5 outputted the warning: " ^ l)
+          cvc5_warning l
         else if n >= 7 && String.sub l 0 7 = "warning" then
-          CoqInterface.warning "cvc5-warning" ("cvc5 outputted the warning: " ^ (String.sub l 7 (n-7)))
+          cvc5_warning (String.sub l 7 (n-7))
         else if n >= 8 && String.sub l 0 8 = "error : " then
-          CoqInterface.error ("cvc5 failed with the error: " ^ (String.sub l 8 (n-8)))
+          RocqInterface.raise_error "%s" ("cvc5 failed with the error: " ^ (String.sub l 8 (n-8)))
         else
-          CoqInterface.error ("cvc5 failed with the error: " ^ l)
+          RocqInterface.raise_error "%s" ("cvc5 failed with the error: " ^ l)
       done
     with End_of_file -> () in
 
   try
-    if exit_code <> 0 then CoqInterface.warning "cvc5-non-zero-exit-code" ("Cvc5.call_cvc5: command " ^ command ^ " exited with code " ^ string_of_int exit_code);
+    if exit_code <> 0 then cvc5_warning ("Cvc5.call_cvc5: command " ^ command ^ " exited with code " ^ string_of_int exit_code);
     raise_warnings_errors ();
-    let res = import_trace ra_quant rf_quant logfilename (Some first) lsmt in
+    let res = import_trace ra_quant rf_quant logfilename (Some first) (List.map snd lsmt) in
     close_in win; Sys.remove wname; res
   with x -> close_in win; Sys.remove wname;
             match x with
-            | Unknown -> CoqInterface.error "cvc5 returns 'unknown'"
-            | VeritSyntax.Sat -> CoqInterface.error "cvc5 found a counter-example"
+            | Unknown -> RocqInterface.raise_error "%s" "cvc5 returns 'unknown'"
+            | Syntax.Sat -> RocqInterface.raise_error "%s" "cvc5 found a counter-example"
             | _ -> raise x
 
 let cvc5_logic =
@@ -240,10 +268,10 @@ let tactic_gen vm_cast lcpl lcepl =
   clear_all ();
   let rt = SmtBtype.create () in
   let ro = Op.create () in
-  let ra = VeritSyntax.ra in
-  let rf = VeritSyntax.rf in
-  let ra_quant = VeritSyntax.ra_quant in
-  let rf_quant = VeritSyntax.rf_quant in
-  SmtCommands.tactic call_cvc5 cvc5_logic rt ro ra rf ra_quant rf_quant vm_cast lcpl lcepl
+  let ra = Syntax.ra in
+  let rf = Syntax.rf in
+  let ra_quant = Syntax.ra_quant in
+  let rf_quant = Syntax.rf_quant in
+  SmtCommands.tactic 0 call_cvc5 cvc5_logic rt ro ra rf ra_quant rf_quant vm_cast lcpl lcepl
 let tactic = tactic_gen vm_cast_true
 let tactic_no_check = tactic_gen (fun _ -> vm_cast_true_no_check)

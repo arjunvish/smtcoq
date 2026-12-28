@@ -141,4 +141,4 @@ val mk_cert : step list -> certif
 val string_of_term : term -> string
 val string_of_certif : certif -> string
 val preprocess_certif : certif -> certif
-val process_certif : certif -> VeritSyntax.id list
+val process_certif : certif -> Syntax.id list

@@ -10,14 +10,12 @@
 (**************************************************************************)
 
 
-(* [Require Import SMTCoq.SMTCoq.] loads the SMTCoq library.
+(* [From SMTCoq Require Import SMTCoq.] loads the SMTCoq library.
    If you are using native-coq instead of Coq 8.9, replace it with:
      Require Import SMTCoq.
    *)
-   Add Rec LoadPath "../../../../src" as SMTCoq.
-
-   Require Import SMTCoq.SMTCoq.
-   Require Import Bool.
+   From SMTCoq Require Import SMTCoq.
+   From Stdlib Require Import Bool.
    
    Section ACISimp.
      Verit_Checker "andand.smt2" "andand.pf".

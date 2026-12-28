@@ -34,9 +34,8 @@
    empty clause pre-fix. `examples/aletheTests/sanitychecktests/test7verit.v` hit the same
    underlying bug independently and is fixed by the same change. *)
 
-Add Rec LoadPath "../../../../src" as SMTCoq.
-Require Import SMTCoq.SMTCoq.
-Require Import Bool.
+From SMTCoq Require Import SMTCoq.
+From Stdlib Require Import Bool.
 
 Section OrCongCollision.
   Verit_Checker "or_cong_collision.smt2" "or_cong_collision.cvc5pf".

@@ -35,9 +35,8 @@ with open('rewrites.csv') as csv_file:
     #Create Coq file
     coqname = "./coq/" + "test" + name + ".v"
     fcoq = open(coqname, "w")
-    fcoq.write("Add Rec LoadPath \"/home/arjun/Desktop/smtcoq/arjunvish-smtcoq-veritAst/smtcoq/src\" as SMTCoq.\n")
-    fcoq.write("Require Import SMTCoq.SMTCoq.\n")
-    fcoq.write("Require Import Bool.\n")
+    fcoq.write("From SMTCoq Require Import SMTCoq.\n")
+    fcoq.write("From Stdlib Require Import Bool.\n")
     fcoq.write("Section Test" + name + "Debug.\n")
     fcoq.write("  Verit_Checker\n")
     coqsmtpath = "\"/home/arjun/Desktop/smtcoq/arjunvish-smtcoq-veritAst/smtcoq/examples/aletheTests/testrewrites/smt/" + name + ".smt2\""

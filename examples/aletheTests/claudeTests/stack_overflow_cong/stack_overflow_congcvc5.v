@@ -20,9 +20,8 @@
    entirely independent steps, none of which get pruned by process_unused), so very large N may
    just time out instead of demonstrating anything new. *)
 
-Add Rec LoadPath "../../../../src" as SMTCoq.
-Require Import SMTCoq.SMTCoq.
-Require Import Bool.
+From SMTCoq Require Import SMTCoq.
+From Stdlib Require Import Bool.
 
 Section StackOverflowCong.
   Verit_Checker "stack_overflow_cong.smt2" "stack_overflow_cong.cvc5pf".

@@ -1,14 +1,17 @@
 # SMTCoq
 
 ## Presentation
-SMTCoq is a [Coq](http://coq.inria.fr) plugin that checks proof witnesses coming from external SAT and SMT solvers. It provides:
-* a certified checker for proof witnesses coming from the SAT solver [ZChaff](http://www.princeton.edu/~chaff/zchaff.html) and the SMT solvers [veriT](http://www.verit-solver.org) and [CVC4](http://cvc4.cs.stanford.edu/web). This checker increases the confidence in these tools by checking their answers a posteriori and allows to import new theroems proved by these solvers in Coq;
+SMTCoq is a [Rocq](http://rocq-prover.org) plugin that checks proof witnesses coming from external SAT and SMT solvers. It provides:
+* a certified checker for proof witnesses coming from the SAT solver [ZChaff](https://www.princeton.edu/~chaff/zchaff.html) and the SMT solvers [veriT](https://www.verit-solver.org/) and [CVC4](https://cvc4.github.io/). This checker increases the confidence in these tools by checking their answers a posteriori and allows to import new theroems proved by these solvers in Rocq;
 * decision procedures through new tactics that discharge some Coq goals to ZChaff, veriT, CVC4, and their combination.
+* abducts for goals that external solvers fail to prove, which represent possibly missing hypotheses that would allow them to prove the goal, using the cvc5 SMT solver.
+
+If you are looking for powerful automated tactics that use SMT solvers, you can look at the [Sniper](https://github.com/smtcoq/sniper) plugin, which uses SMTCoq as a backend.
 
 ## Installation and use
-SMTCoq is freely available as an [opam package](https://coq.inria.fr/opam/extra-dev/packages/coq-smtcoq) and on [GitHub](https://github.com/smtcoq/smtcoq). See the [INSTALL.md](https://github.com/smtcoq/smtcoq/blob/master/INSTALL.md) file for instructions on how to install SMTCoq and the supported provers.
+SMTCoq is freely available as an [opam package](https://rocq-prover.org/p/coq-smtcoq/latest) and on [GitHub](https://github.com/smtcoq/smtcoq). See the [INSTALL.md](INSTALL.md) file for instructions on how to install SMTCoq and the supported provers.
 
-See [the examples](https://github.com/smtcoq/smtcoq/blob/master/examples/Example.v) to see how to use SMTCoq. More details are given in the [USE.md](https://github.com/smtcoq/smtcoq/blob/master/USE.md) file.
+See [the examples](https://github.com/smtcoq/smtcoq/blob/main/examples/Example.v) to see how to use SMTCoq. More details are given in the [USE.md](https://github.com/smtcoq/smtcoq/blob/main/USE.md) file.
 
 SMTCoq is distributed under the CeCILL-C license.
 
@@ -16,7 +19,8 @@ SMTCoq is distributed under the CeCILL-C license.
 Here is a very small example of the possibilities of SMTCoq: automatic proofs in group theory.
 
 ```coq
-Require Import SMTCoq.SMTCoq ZArith.
+From SMTCoq Require Import SMTCoq.
+From Stdlib Require Import ZArith.
 
 Local Open Scope Z_scope.
 
@@ -51,24 +55,26 @@ End group.
 ## Want to participate?
 
 SMTCoq is an ambitious, collaborative project: everyone is welcome!
-There are many and varied enhancement to do. You can have a look at the
-[task list](https://github.com/smtcoq/smtcoq/issues/40) or propose your
-own improvements!
+There are many and varied enhancement to do: join the [SMTCoq
+forum](https://framateam.org/smtcoq) to discuss!
 
 ## People
 ### Current team
 * [Clark Barrett](http://www.cs.nyu.edu/~barrett) (Stanford University)
-* [Valentin Blot](https://valentinblot.org/pro) (Université Paris-Sud, Université Paris-Diderot)
+* [Valentin Blot](https://valentinblot.org/pro) (Inria)
 * Amina Bousalem (Université Paris-Sud)
+* [Louise Dubois de Prisque](https://louiseddp.github.io) (Inria)
 * [Burak Ekici](http://ekiciburak.github.io/) (The University of Iowa)
 * Quentin Garchery (Université Paris-Sud, Inria)
 * [Benjamin Grégoire](https://www-sop.inria.fr/members/Benjamin.Gregoire/) (Inria Sophia Antipolis)
 * [Guy Katz](http://stanford.edu/~guyk) (Stanford University)
-* [Chantal Keller](https://www.lri.fr/~keller/index-en.html) (Université Paris-Sud)
+* [Chantal Keller](https://usr.lmf.cnrs.fr/~ckeller/index-en.html) (Université Paris-Saclay)
+* [Vincent Lafeychine](https://lafeychine.codeberg.page/) (Université Paris-Saclay)
 * [Alain Mebsout](https://mebsout.github.io/) (OcamlPro)
 * [Andrew Reynolds](http://homepage.divms.uiowa.edu/~ajreynol) (The University of Iowa)
 * [Laurent Théry](https://www-sop.inria.fr/marelle/Laurent.Thery/moi.html) (Inria Sophia Antipolis)
 * [Cesare Tinelli](http://homepage.cs.uiowa.edu/~tinelli/) (The University of Iowa)
+* [Pierre Vial](https://pierrevial.github.io) (Formal Land)
 
 ### Past contributors
 * Mikaël Armand (Inria Sophia Antipolis)
@@ -86,7 +92,3 @@ own improvements!
 2. [Extending SMTCoq, a Certified Checker for SMT (Extended Abstract)](https://hal.inria.fr/hal-01388984/document), Ekici, Burak; Katz, Guy; Keller, Chantal; Mebsout, Alain; Reynolds, Andrew; Tinelli, Cesare, [HaTT - on Hammers for Type Theories - First International Workshop](https://hatt2016.inria.fr) - 2016.
 3. [Verifying SAT and SMT in Coq for a fully automated decision procedure](http://hal.inria.fr/docs/00/61/40/41/PDF/ArmandAl.pdf), Armand, Mickaël; Faure, Germain; Grégoire, Benjamin; Keller, Chantal; Théry, Laurent; Wener, Benjamin, [PSATTT - International Workshop on Proof-Search in Axiomatic Theories and Type Theories](http://www.lix.polytechnique.fr/~lengrand/Events/PSATTT11) - 2011.
 4. SMTCoq : automatisation expressive et extensible dans Coq, Blot, Valentin; Bousalem, Amina; Garchery, Quentin; Keller, Chantal, [JFLA - Journées Francophones des Langages Applicatifs](http://dpt-info.u-strasbg.fr/~magaud/JFLA2019) - 2019.
-
-
-## Talk
-[Overview of SMTCoq (February, 2019)](https://github.com/smtcoq/smtcoq.github.io/blob/master/documents/overview_19-02-11.pdf)

@@ -7,8 +7,16 @@ The folder is organized as follows.
 
 ## Regressions
 Every time the alethe checker is extended, it **must** pass all regressions before being 
-committed. To run regressions, run the following from within the `examples` folder:
+committed. To run regressions, first build SMTCoq by
+running `make` at the root of the repository, then run the following from within the `examples`
+folder:
 ```
-make test TIMEOUT=n
+make test TIMEOUT=n JOBS=j
 ```
-where `n` is the number of seconds to timeout each regression (defaults to 120).
+where `n` is the number of seconds to timeout each regression (defaults to 120) and `j` is the
+number of files checked at the same time (defaults to 4). The regressions use the SMTCoq that was
+just built in this checkout (`_build/install`), not one installed in the opam switch, so
+`make install` isn't needed to run them. `make test` fails if any file fails.
+
+To compile a file by hand with `rocq c file.v`, SMTCoq has to be installed first (`make install`
+at the root of the repository).

@@ -2411,3 +2411,64 @@ path. Verified against `examples/aletheTests/misctests/testtaut.pf` (a real, min
 `resolution` to the empty clause) directly: `= true`. Also verified zero regressions across the
 full 439-file `examples/regress` suite, all 8 `sanitychecktests` (cvc5 + veriT), and all 14
 `examples/aletheTests/acisimp` tests.
+
+## Session 11: moving the branch from Coq 8.13 to Rocq 9.3.1
+
+`upstream/main` (5360843) was merged into this branch (merge-base 7ce6bf4f). The branch now needs
+Rocq >= 9.0 (tested with 9.3.1), dune and Menhir, and no longer builds on Coq 8.13. Paths quoted in
+the sessions above are the old ones; the current layout is:
+
+| Before | Now |
+|---|---|
+| `src/trace/*.ml` | `src/common/*.ml` (`CoqInterface` is now `RocqInterface`) |
+| `src/verit/verit{Syntax,Parser,Lexer}` | `src/verit/{syntax.ml,parser.mly,lexer.mll}`, parser built with Menhir |
+| `src/Trace.v` | `theories/checker/MainChecker.v` |
+| `src/SMT_terms.v`, `src/State.v` | `theories/checker/fol/{Terms,State}.v` |
+| `src/cnf`, `src/euf`, `src/spl`, ... | `theories/checker/small-checkers/` |
+| `src/Tactics.v` | `theories/tactics/Tactics.v` |
+| `src/Misc.v`, `src/PArray/PArray.v` | `theories/utils/` |
+| `src/_CoqProject`, `src/Makefile.local` | dune files |
+
+**Building and testing.** `make` builds everything into `_build/`, including a complete copy of the
+library and plugin in `_build/install`. `make install` copies it to the opam switch; it is needed
+to use SMTCoq from outside the build tree (e.g. `rocq c file.v` by hand), but not for the
+regressions, which read `_build/install` directly. This replaces the old situation where `make`
+alone could leave a stale plugin in the switch.
+
+**Changes in behaviour**
+- `Verit_Checker` still prints `= true` or `= false`, but `= false` is now also an error, so a
+  rejected certificate makes the compilation fail.
+- The LFSC checker, `cvc4` and `abduce` tactics, which this branch had dropped, are back, since
+  upstream keeps them. `src/lfsc` has its own `syntax.ml` with integer ids.
+
+**Fix: `SmtAtom` on open types.** Types containing de Bruijn placeholders (`Rel 0`) made the
+tactics fail (`Invalid Rel 0` on 9.3.1, "The reference 0 is free" on 8.13). The closedness test
+now accepts the placeholder.
+
+**Fix: array operations evaluated proofs.** SMTCoq's arrays are AVL maps, and
+`IntOrderedType.compare` (`theories/utils/PArray.v`) contained a transparent proof in its `GT`
+case. The VM is strict, so it evaluated that proof at every "greater than" comparison; building the
+tables dominated checking time, and 9.3.1 made it about 1.7 times slower than 8.13. The proof is
+now sealed with `abstract`. On one QF_UF benchmark (`QF_UF_train-gate.3.prop1_ab_reg_max`, cvc5)
+the VM part of the check takes 4.4s on 8.13, 8.0s on 9.3.1 without the fix and 0.5s with it.
+
+**Known gaps (none introduced by the port)**
+- `valid_check_DistElim` in `theories/checker/small-checkers/spl/Operators.v` is `Admitted`, as it
+  was on 8.13, so `Euf_Checker.checker_correct` depends on it.
+- `make test` (unit tests) fails: 11 `verit_vernac` files use old proof formats the Alethe parser
+  rejects (same 11 on 8.13), and `verit_tactics.v`/`lfsc_tactics.v` fail on some goals with
+  veriT 2026.05, cvc5 1.4.1 and CVC4 1.6 (so does unmodified upstream with these solvers).
+- `examples/thesis-exp` was not ported: its files contain absolute paths to other checkouts.
+- `Checker_Ext` does not handle `Tautology` and `DistElim`, and `extraction/` still uses the old
+  module names.
+
+**Results on 9.3.1**
+- `examples/regress`: 439/439 pass.
+- `examples/aletheTests`: 49 `true`, 3 files without a verdict that compile, 103 errors, 2 timeouts
+  (40s limit). No file that passed on 8.13 fails; nearly all errors are missing hard-coded paths.
+- QF_UF: 477 of the 8362 (benchmark, solver) pairs were re-checked: all 407 that had a `true` or
+  `false` verdict on 8.13, plus 70 of the errors. All 402 `true` are still `true`, 4 of the 5
+  `false` are still `false`, and the 70 errors are still errors. The fifth `false`
+  (`QF_UF_h_traffic_light_example_ab_reg_max`, veriT) now crashes the VM, and does the same with
+  this branch's last 8.13 commit. The other ~7900 pairs, which had no verdict on 8.13, have not
+  been re-run; some timeouts may now pass thanks to the array fix.

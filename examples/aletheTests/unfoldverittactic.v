@@ -10,16 +10,16 @@
 (**************************************************************************)
 
 
-(* [Require Import SMTCoq.SMTCoq.] loads the SMTCoq library.
+(* [From SMTCoq Require Import SMTCoq.] loads the SMTCoq library.
    If you are using native-coq instead of Coq 8.9, replace it with:
      Require Import SMTCoq.
    *)
 
-Require Import SMTCoq.SMTCoq.
-Require Import Bool.
+From SMTCoq Require Import SMTCoq.
+From Stdlib Require Import Bool.
 
-Require Import ZArith.
-Require Import Int31.
+From Stdlib Require Import ZArith.
+From Stdlib Require Import Uint63.
 
 Import BVList.BITVECTOR_LIST.
 Local Open Scope bv_scope.
@@ -29,8 +29,8 @@ Local Open Scope farray_scope.
 
 (* Examples that check ZChaff certificates *)
 
-(*Local Open Scope int63_scope.*)
-Local Open Scope int31_scope.
+(*Local Open Scope uint63_scope.*)
+Local Open Scope uint63_scope.
 Local Open Scope array_scope.
 
 (*Lemma ex1: negb (true && (negb true)).

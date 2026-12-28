@@ -19,9 +19,8 @@
    (if any) they find. The fix builds an explicit, checker-verified derivation of the flipped
    clause instead of aliasing ids whenever the equality isn't direction-canonicalized. *)
 
-Add Rec LoadPath "../../../../src" as SMTCoq.
-Require Import SMTCoq.SMTCoq.
-Require Import Bool.
+From SMTCoq Require Import SMTCoq.
+From Stdlib Require Import Bool.
 
 Section SymmUnsoundBooleanFlip.
   Verit_Checker "symm_unsound_boolean_flip.smt2" "symm_unsound_boolean_flip.cvc5pf".

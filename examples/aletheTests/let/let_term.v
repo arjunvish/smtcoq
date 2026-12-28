@@ -14,9 +14,8 @@
    machinery, to avoid exponential blowup from eager substitution) rather than a mechanical
    grammar patch. *)
 
-Add Rec LoadPath "../../../src" as SMTCoq.
-Require Import SMTCoq.SMTCoq.
-Require Import Bool.
+From SMTCoq Require Import SMTCoq.
+From Stdlib Require Import Bool.
 
 Section LetTerm.
   Verit_Checker "let_term.smt2" "let_term.pf".

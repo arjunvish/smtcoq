@@ -1,7 +1,7 @@
 (**************************************************************************)
 (*                                                                        *)
 (*     SMTCoq                                                             *)
-(*     Copyright (C) 2011 - 2022                                          *)
+(*     Copyright (C) 2011 - 2026                                          *)
 (*                                                                        *)
 (*     See file "AUTHORS" for the list of authors                         *)
 (*                                                                        *)
@@ -10,6 +10,7 @@
 (**************************************************************************)
 
 
+open Common
 open CoqTerms
 open SmtForm
 open SmtCertif
@@ -118,7 +119,7 @@ let import_cnf filename =
 let import_cnf_trace reloc filename first last =
   (* Format.fprintf Format.err_formatter "init@."; *)
   (* pp_trace Format.err_formatter first; *)
-  let confl = ZchaffParser.parse_proof reloc filename last in
+  let confl = Parser.parse_proof reloc filename last in
   (* Format.fprintf Format.err_formatter "zchaff@."; *)
   (* pp_trace Format.err_formatter first; *)
   SmtTrace.select confl;
@@ -164,7 +165,7 @@ let interp_roots first last =
     let h = if Form.is_pos l then ph else ph lxor 1 in
     try Hashtbl.find tbl h
     with Not_found ->
-      let p = CoqInterface.mkApp (CoqInterface.mkRel 1, [|mkInt (x+1)|]) in
+      let p = RocqInterface.mkApp (RocqInterface.mkRel 1, [|mkInt (x+1)|]) in
       let np = mklApp cnegb [|p|] in
       Hashtbl.add tbl ph p;
       Hashtbl.add tbl (ph lxor 1) np;
@@ -190,17 +191,19 @@ let cCertif = CoqTerms.csat_checker_Certif
 
 let parse_certif dimacs trace fdimacs ftrace =
   SmtTrace.clear ();
+  let fdimacs = RocqInterface.resolve_file_path fdimacs in
+  let ftrace = RocqInterface.resolve_file_path ftrace in
   let _,first,last,reloc = import_cnf fdimacs in
   let d = make_roots first last in
-  let ce1 = CoqInterface.mkUConst d in
-  let _ = CoqInterface.declare_constant dimacs ce1 in
+  let ce1 = RocqInterface.mkUConst d in
+  let _ = RocqInterface.declare_constant dimacs ce1 in
 
   let max_id, confl = import_cnf_trace reloc ftrace first last in
   let (tres,_,_) = SmtTrace.to_coq (fun _ -> assert false) (fun _ -> assert false) certif_ops confl None in
   let certif =
    mklApp cCertif [|mkInt (max_id + 1); tres;mkInt (get_pos confl)|] in
-  let ce2 = CoqInterface.mkUConst certif in
-  let _ = CoqInterface.declare_constant trace ce2 in
+  let ce2 = RocqInterface.mkUConst certif in
+  let _ = RocqInterface.declare_constant trace ce2 in
   ()
 
 let cdimacs = CoqTerms.csat_checker_dimacs
@@ -210,6 +213,8 @@ let cchecker = CoqTerms.csat_checker_checker
 
 let theorems interp name fdimacs ftrace =
   SmtTrace.clear ();
+  let fdimacs = RocqInterface.resolve_file_path fdimacs in
+  let ftrace = RocqInterface.resolve_file_path ftrace in
   let _,first,last,reloc = import_cnf fdimacs in
   let d = make_roots first last in
 
@@ -220,40 +225,42 @@ let theorems interp name fdimacs ftrace =
    mklApp cCertif [|mkInt (max_id + 1);tres;mkInt (get_pos confl)|] in
 
   let theorem_concl = mklApp cnot [|mklApp cis_true [|interp d first last|] |] in
-  let vtype = CoqInterface.mkArrow (Lazy.force cint) (Lazy.force cbool) in
+  let vtype = RocqInterface.mkArrow (Lazy.force cint) (Lazy.force cbool) in
   let theorem_type =
-    CoqInterface.mkProd (CoqInterface.mkName "v", vtype, theorem_concl) in
+    RocqInterface.mkProd (RocqInterface.mkName "v", vtype, theorem_concl) in
   let theorem_proof_cast =
-    CoqInterface.mkCast (
-        CoqInterface.mkLetIn (CoqInterface.mkName "d", d, Lazy.force cdimacs,
-        CoqInterface.mkLetIn (CoqInterface.mkName "c", certif, Lazy.force ccertif,
-        CoqInterface.mkLambda (CoqInterface.mkName "v", vtype,
+    RocqInterface.mkCast (
+        RocqInterface.mkLetIn (RocqInterface.mkName "d", d, Lazy.force cdimacs,
+        RocqInterface.mkLetIn (RocqInterface.mkName "c", certif, Lazy.force ccertif,
+        RocqInterface.mkLambda (RocqInterface.mkName "v", vtype,
         mklApp ctheorem_checker
-               [| CoqInterface.mkRel 3(*d*); CoqInterface.mkRel 2(*c*);
+               [| RocqInterface.mkRel 3(*d*); RocqInterface.mkRel 2(*c*);
 		  vm_cast_true_no_check
-		    (mklApp cchecker [|CoqInterface.mkRel 3(*d*); CoqInterface.mkRel 2(*c*)|]);
-                  CoqInterface.mkRel 1(*v*)|]))),
-      CoqInterface.vmcast,
+		    (mklApp cchecker [|RocqInterface.mkRel 3(*d*); RocqInterface.mkRel 2(*c*)|]);
+                  RocqInterface.mkRel 1(*v*)|]))),
+      RocqInterface.vmcast,
       theorem_type)
   in
   let theorem_proof_nocast =
-    CoqInterface.mkLetIn (CoqInterface.mkName "d", d, Lazy.force cdimacs,
-    CoqInterface.mkLetIn (CoqInterface.mkName "c", certif, Lazy.force ccertif,
-    CoqInterface.mkLambda (CoqInterface.mkName "v", vtype,
+    RocqInterface.mkLetIn (RocqInterface.mkName "d", d, Lazy.force cdimacs,
+    RocqInterface.mkLetIn (RocqInterface.mkName "c", certif, Lazy.force ccertif,
+    RocqInterface.mkLambda (RocqInterface.mkName "v", vtype,
     mklApp ctheorem_checker
-           [| CoqInterface.mkRel 3(*d*); CoqInterface.mkRel 2(*c*)|])))
+           [| RocqInterface.mkRel 3(*d*); RocqInterface.mkRel 2(*c*)|])))
   in
-  let ce = CoqInterface.mkTConst theorem_proof_cast theorem_proof_nocast theorem_type in
-  let _ = CoqInterface.declare_constant name ce in
+  let ce = RocqInterface.mkTConst theorem_proof_cast theorem_proof_nocast theorem_type in
+  let _ = RocqInterface.declare_constant name ce in
   ()
 
 let theorem = theorems (fun _ -> interp_roots)
 let theorem_abs =
-  theorems (fun d _ _ -> mklApp csat_checker_valid [|mklApp csat_checker_interp_var [|CoqInterface.mkRel 1(*v*)|]; d|])
+  theorems (fun d _ _ -> mklApp csat_checker_valid [|mklApp csat_checker_interp_var [|RocqInterface.mkRel 1(*v*)|]; d|])
 
 
 let checker fdimacs ftrace =
   SmtTrace.clear ();
+  let fdimacs = RocqInterface.resolve_file_path fdimacs in
+  let ftrace = RocqInterface.resolve_file_path ftrace in
   let _,first,last,reloc = import_cnf fdimacs in
   let d = make_roots first last in
 
@@ -265,10 +272,9 @@ let checker fdimacs ftrace =
 
   let tm = mklApp cchecker [|d; certif|] in
 
-  let res = CoqInterface.cbv_vm (Global.env ()) tm (Lazy.force CoqTerms.cbool) in
-  Format.eprintf "     = %s\n     : bool@."
-    (if CoqInterface.eq_constr res (Lazy.force CoqTerms.ctrue) then
-        "true" else "false")
+  let res = RocqInterface.cbv_vm (Global.env ()) tm (Lazy.force CoqTerms.cbool) in
+  if RocqInterface.eq_constr res (Lazy.force CoqTerms.ctrue) then ()
+  else RocqInterface.raise_error "Certificate checking failure."
 
 
 
@@ -319,25 +325,45 @@ let export out_channel nvars first =
 let call_zchaff nvars root =
   let (filename, outchan) = Filename.open_temp_file "zchaff_coq" ".cnf" in
   let resfilename = (Filename.chop_extension filename)^".zlog" in
+  let errfilename, errchan = Filename.open_temp_file "stderr_zchaff" ".log" in
+  close_out errchan;
   let reloc, last = export outchan nvars root in
   close_out outchan;
-  let command = "zchaff " ^ filename ^ " > " ^ resfilename in
-  Format.eprintf "%s@." command;
+
+  let fl = Unix.openfile ".smtcoq_zchaff_lock" [Unix.O_CREAT; Unix.O_RDWR] 0o644 in
+  Unix.lockf fl Unix.F_LOCK 0;
+
+  let command = "zchaff " ^ filename ^ " > " ^ resfilename ^ " 2> " ^ errfilename in
+
+  RocqInterface.raise_debug "%s" command;
   let t0 = Sys.time () in
   let exit_code = Sys.command command in
   let t1 = Sys.time () in
-  Format.eprintf "Zchaff = %.5f@." (t1-.t0);
-  if exit_code <> 0 then
-    failwith ("Zchaff.call_zchaff: command " ^ command ^
-	        " exited with code " ^ (string_of_int exit_code));
+  SolverStatus.raise_debug_file_contents errfilename;
+  Sys.remove errfilename;
+  RocqInterface.raise_debug "Zchaff = %.5f" (t1 -. t0);
+
+  if exit_code <> 0 then begin
+    Unix.lockf fl Unix.F_ULOCK 0;
+    Unix.close fl;
+    RocqInterface.raise_error "Command %s exited with code %d" command exit_code
+  end;
+
   let logfilename = (Filename.chop_extension filename) ^ ".log" in
-  let command2 = "mv resolve_trace "^logfilename in
-  let exit_code2 = Sys.command command2 in
-  if exit_code2 <> 0 then
-      failwith ("Zchaff.call_zchaff: command " ^ command2 ^
-                  " exited with code " ^ (string_of_int exit_code2) ^
-        "\nDid you forget to turn on Zchaff proof production?" );
-  (* import_cnf_trace reloc logfilename root last  *)
+  let command = "mv resolve_trace "^logfilename in
+
+  let exit_code = Sys.command command in
+  if exit_code <> 0 then begin
+    Unix.lockf fl Unix.F_ULOCK 0;
+    Unix.close fl;
+    RocqInterface.raise_debug
+      "Command %s exited with code %d\nDid you forget to turn on Zchaff proof production?"
+      command exit_code
+  end;
+
+  Unix.lockf fl Unix.F_ULOCK 0;
+  Unix.close fl;
+
   (reloc, resfilename, logfilename, last)
 
 
@@ -352,22 +378,22 @@ let cchecker_eq_correct = CoqTerms.ccnf_checker_checker_eq_correct
 let cchecker_eq = CoqTerms.ccnf_checker_checker_eq
 
 let build_body reify_atom reify_form l b (max_id, confl) vm_cast =
-  let ntvar = CoqInterface.mkName "t_var" in
-  let ntform = CoqInterface.mkName "t_form" in
-  let nc = CoqInterface.mkName "c" in
+  let ntvar = RocqInterface.mkName "t_var" in
+  let ntform = RocqInterface.mkName "t_form" in
+  let nc = RocqInterface.mkName "c" in
   let tvar = Atom.interp_tbl reify_atom in
   let _, tform = Form.interp_tbl reify_form in
   let (tres,_,_) =
     SmtTrace.to_coq Form.to_coq (fun _ -> assert false) certif_ops confl None in
   let certif =
     mklApp cCertif [|mkInt (max_id + 1);tres;mkInt (get_pos confl)|] in
-  let vtvar = CoqInterface.mkRel 3 in
-  let vtform = CoqInterface.mkRel 2 in
-  let vc = CoqInterface.mkRel 1 in
+  let vtvar = RocqInterface.mkRel 3 in
+  let vtform = RocqInterface.mkRel 2 in
+  let vc = RocqInterface.mkRel 1 in
   let add_lets t =
-    CoqInterface.mkLetIn (ntvar, tvar, mklApp_fresh carray [|Lazy.force cbool|],
-    CoqInterface.mkLetIn (ntform, tform, mklApp_fresh carray [|Lazy.force cform|],
-    CoqInterface.mkLetIn (nc, certif, Lazy.force ccertif,
+    RocqInterface.mkLetIn (ntvar, tvar, mklApp_fresh carray [|Lazy.force cbool|],
+    RocqInterface.mkLetIn (ntform, tform, mklApp_fresh carray [|Lazy.force cform|],
+    RocqInterface.mkLetIn (nc, certif, Lazy.force ccertif,
     t)))
   in
   let cbc =
@@ -385,22 +411,22 @@ let build_body reify_atom reify_form l b (max_id, confl) vm_cast =
 
 
 let build_body_eq reify_atom reify_form l1 l2 l (max_id, confl) vm_cast =
-  let ntvar = CoqInterface.mkName "t_var" in
-  let ntform = CoqInterface.mkName "t_form" in
-  let nc = CoqInterface.mkName "c" in
+  let ntvar = RocqInterface.mkName "t_var" in
+  let ntform = RocqInterface.mkName "t_form" in
+  let nc = RocqInterface.mkName "c" in
   let tvar = Atom.interp_tbl reify_atom in
   let _, tform = Form.interp_tbl reify_form in
   let (tres,_,_) =
     SmtTrace.to_coq Form.to_coq (fun _ -> assert false) certif_ops confl None in
   let certif =
     mklApp cCertif [|mkInt (max_id + 1);tres;mkInt (get_pos confl)|] in
-  let vtvar = CoqInterface.mkRel 3 in
-  let vtform = CoqInterface.mkRel 2 in
-  let vc = CoqInterface.mkRel 1 in
+  let vtvar = RocqInterface.mkRel 3 in
+  let vtform = RocqInterface.mkRel 2 in
+  let vc = RocqInterface.mkRel 1 in
   let add_lets t =
-    CoqInterface.mkLetIn (ntvar, tvar, mklApp_fresh carray [|Lazy.force cbool|],
-    CoqInterface.mkLetIn (ntform, tform, mklApp_fresh carray [|Lazy.force cform|],
-    CoqInterface.mkLetIn (nc, certif, Lazy.force ccertif,
+    RocqInterface.mkLetIn (ntvar, tvar, mklApp_fresh carray [|Lazy.force cbool|],
+    RocqInterface.mkLetIn (ntform, tform, mklApp_fresh carray [|Lazy.force cform|],
+    RocqInterface.mkLetIn (nc, certif, Lazy.force ccertif,
     t)))
   in
   let ceqc = add_lets (mklApp cchecker_eq [|vtform;l1;l2;l;vc|])
@@ -415,11 +441,11 @@ let build_body_eq reify_atom reify_form l1 l2 l (max_id, confl) vm_cast =
   (proof_cast, proof_nocast)
 
 let get_arguments concl =
-  let f, args = CoqInterface.decompose_app concl in
+  let f, args = RocqInterface.decompose_app_list concl in
   match args with
-  | [ty;a;b] when (CoqInterface.eq_constr f (Lazy.force ceq)) && (CoqInterface.eq_constr ty (Lazy.force cbool)) -> a, b
-  | [a] when (CoqInterface.eq_constr f (Lazy.force cis_true)) -> a, Lazy.force ctrue
-  | _ -> failwith ("Zchaff.get_arguments :can only deal with equality over bool")
+  | [ty;a;b] when (RocqInterface.eq_constr f (Lazy.force ceq)) && (RocqInterface.eq_constr ty (Lazy.force cbool)) -> a, b
+  | [a] when (RocqInterface.eq_constr f (Lazy.force cis_true)) -> a, Lazy.force ctrue
+  | _ -> RocqInterface.raise_error "Zchaff.get_arguments: can only deal with equality over bool"
 
 
 (* Check that the result is Unsat, otherwise raise a model *)
@@ -493,7 +519,7 @@ let make_proof pform_tbl atom_tbl env reify_form l =
   let (reloc, resfilename, logfilename, last) =
     call_zchaff (Form.nvars reify_form) root in
   (try check_unsat resfilename with
-    | Sat model -> CoqInterface.error (List.fold_left (fun acc i ->
+    | Sat model -> RocqInterface.raise_error "%s" (List.fold_left (fun acc i ->
       let index = if i > 0 then i-1 else -i-1 in
       let ispos = i > 0 in
       try (
@@ -502,7 +528,7 @@ let make_proof pform_tbl atom_tbl env reify_form l =
           | Fatom a ->
             let t = atom_tbl.(a) in
             let value = if ispos then " = true" else " = false" in
-            acc^"  "^(Pp.string_of_ppcmds (CoqInterface.pr_constr_env env t))^value
+            acc^"  "^(Pp.string_of_ppcmds (RocqInterface.pr_constr_env env t))^value
           | Fapp _ -> acc
           (* Nothing to do with ZChaff *)
           | FbbT _ -> assert false
@@ -517,14 +543,14 @@ let make_proof pform_tbl atom_tbl env reify_form l =
 let core_tactic vm_cast env sigma concl =
   SmtTrace.clear ();
 
-  let (forall_let, concl) = Term.decompose_prod_assum concl in
+  let (forall_let, concl) = Term.decompose_prod_decls concl in
   let a, b = get_arguments concl in
   let reify_atom = Atom.create () in
   let reify_form = Form.create () in
   let (body_cast, body_nocast) =
-    if ((CoqInterface.eq_constr b (Lazy.force ctrue)) || (CoqInterface.eq_constr b (Lazy.force cfalse))) then
+    if ((RocqInterface.eq_constr b (Lazy.force ctrue)) || (RocqInterface.eq_constr b (Lazy.force cfalse))) then
       let l = Form.of_coq (Atom.get reify_atom) reify_form a in
-      let l' = if (CoqInterface.eq_constr b (Lazy.force ctrue)) then Form.neg l else l in
+      let l' = if (RocqInterface.eq_constr b (Lazy.force ctrue)) then Form.neg l else l in
       let atom_tbl = Atom.atom_tbl reify_atom in
       let pform_tbl = Form.pform_tbl reify_form in
       let max_id_confl = make_proof pform_tbl atom_tbl (Environ.push_rel_context forall_let env) reify_form l' in
@@ -545,10 +571,10 @@ let core_tactic vm_cast env sigma concl =
   let res_cast = compose_lam_assum forall_let body_cast in
   let res_nocast = compose_lam_assum forall_let body_nocast in
 
-  (CoqInterface.tclTHEN
-     (CoqInterface.set_evars_tac res_nocast)
-     (CoqInterface.vm_cast_no_check res_cast))
+  (RocqInterface.tclTHEN
+     (RocqInterface.set_evars_tac res_nocast)
+     (RocqInterface.vm_cast_no_check res_cast))
 
 
-let tactic () = CoqInterface.tclTHEN Tactics.intros (CoqInterface.mk_tactic (core_tactic vm_cast_true))
-let tactic_no_check () = CoqInterface.tclTHEN Tactics.intros (CoqInterface.mk_tactic (core_tactic (fun _ -> vm_cast_true_no_check)))
+let tactic () = RocqInterface.tclTHEN Tactics.intros (RocqInterface.mk_tactic (core_tactic vm_cast_true))
+let tactic_no_check () = RocqInterface.tclTHEN Tactics.intros (RocqInterface.mk_tactic (core_tactic (fun _ -> vm_cast_true_no_check)))

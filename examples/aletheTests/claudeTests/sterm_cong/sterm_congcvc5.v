@@ -15,9 +15,8 @@
    minimal illustration of the code shape - the STerm literal reaching process_cong - rather
    than a verified before/after crash reproduction. *)
 
-Add Rec LoadPath "../../../../src" as SMTCoq.
-Require Import SMTCoq.SMTCoq.
-Require Import Bool.
+From SMTCoq Require Import SMTCoq.
+From Stdlib Require Import Bool.
 
 Section STermCong.
   Verit_Checker "sterm_cong.smt2" "sterm_cong.cvc5pf".

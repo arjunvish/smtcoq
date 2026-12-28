@@ -23,9 +23,8 @@
    but both fail the same way at a later, unrelated step ("BuildDef2", nothing to do with
    congruence) - previously masked entirely by the crash this fix removes. *)
 
-Add Rec LoadPath "../../../../src" as SMTCoq.
-Require Import SMTCoq.SMTCoq.
-Require Import Bool.
+From SMTCoq Require Import SMTCoq.
+From Stdlib Require Import Bool.
 
 Section CongIntegerPredicate.
   Verit_Checker "cong_integer_predicate.smt2" "cong_integer_predicate.cvc5pf".

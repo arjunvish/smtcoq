@@ -23,9 +23,8 @@
    which the existing (already-correct, already-tested) binary-congruence code then handles
    unchanged. *)
 
-Add Rec LoadPath "../../../../src" as SMTCoq.
-Require Import SMTCoq.SMTCoq.
-Require Import Bool.
+From SMTCoq Require Import SMTCoq.
+From Stdlib Require Import Bool.
 
 Section NaryArithCong.
   Verit_Checker "nary_arith_cong.smt2" "nary_arith_cong.cvc5pf".

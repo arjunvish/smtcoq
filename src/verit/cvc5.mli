@@ -10,14 +10,16 @@
 (**************************************************************************)
 
 
+open Common
+
 val parse_certif :
-  CoqInterface.id ->
-  CoqInterface.id ->
-  CoqInterface.id ->
-  CoqInterface.id ->
-  CoqInterface.id -> CoqInterface.id -> CoqInterface.id -> string -> string -> unit
+  RocqInterface.id ->
+  RocqInterface.id ->
+  RocqInterface.id ->
+  RocqInterface.id ->
+  RocqInterface.id -> RocqInterface.id -> RocqInterface.id -> string -> string -> unit
 val checker : string -> string -> unit
 val checker_debug : string -> string -> unit
-val theorem : CoqInterface.id -> string -> string -> unit
-val tactic : EConstr.t -> CoqInterface.constr_expr list -> CoqInterface.tactic
-val tactic_no_check : EConstr.t -> CoqInterface.constr_expr list -> CoqInterface.tactic
+val theorem : RocqInterface.id -> string -> string -> unit
+val tactic : EConstr.t -> RocqVersionCompat.constr_expr list -> RocqInterface.tactic
+val tactic_no_check : EConstr.t -> RocqVersionCompat.constr_expr list -> RocqInterface.tactic

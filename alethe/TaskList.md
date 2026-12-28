@@ -108,7 +108,7 @@ so that it removes `let`s from the veriT proofs.
 
 
 ### Update to rocq
-- [ ] Update this branch to rocq. It currently runs coq8.13. A port   to coq8.17 is done and resides in the 
+- [x] Update this branch to rocq. It currently runs coq8.13. A port   to coq8.17 is done and resides in the 
       [veritAstBackup](https://github.com/arjunvish/smtcoq/tree/veritAstBackup) 
       branch, but it has some issues. Specifically, `make` wasn't 
       installing the plug-in fully. I needed to run `make install` to have 
@@ -120,6 +120,11 @@ so that it removes `let`s from the veriT proofs.
       maybe `alethe`).
     - Just do this in a Claude session and run the regressions plus
       the entire QF_UF experiment again to make sure nothing has regressed.
+    - Done by merging `upstream/main` into this branch, which now builds with Rocq 9.3.1. See 
+      "Session 11" in `alethe/CLAUDE.md`. All regressions pass, and so do all QF_UF benchmarks 
+      that passed on coq8.13.
+- [ ] Re-run the entire QF_UF experiment on Rocq. Only the benchmarks that had a `true` or `false` 
+      verdict on coq8.13, plus 70 that failed, have been re-checked so far. 
 
 ### Holes
 - [ ] For the subset of `QF_UF` that the checker supports, it currently 

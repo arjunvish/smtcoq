@@ -11,9 +11,8 @@
    certificate stops concluding the empty clause, even though every individual step still
    checks out locally (Verit_Checker_Debug reports no step failure). *)
 
-Add Rec LoadPath "../../../../src" as SMTCoq.
-Require Import SMTCoq.SMTCoq.
-Require Import Bool.
+From SMTCoq Require Import SMTCoq.
+From Stdlib Require Import Bool.
 
 Section TrivialUnsoundPremise.
   Verit_Checker "trivial_unsound_premise.smt2" "trivial_unsound_premise.cvc5pf".

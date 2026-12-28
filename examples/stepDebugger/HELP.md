@@ -42,10 +42,10 @@ proves the unsatisfiability of the formula, and `false` otherwise.
 
 The Coq file `ex1.v` contains a call to SMTCoq's checker on `ex1.smt2`
 and `ex1.pf`. To try this out, on the terminal, `cd` to the `ex1` 
-directory and run `coqc ex1.v` (this calls the Coq compiler on the `ex1.v`
+directory and run `rocq c ex1.v` (this calls the Coq compiler on the `ex1.v`
 Coq file, and the code inside the file calls `Verit_Checker`).
 ```
-$ coqc ex1.v
+$ rocq c ex1.v
      = true
      : bool
 ```
@@ -58,7 +58,7 @@ the `ex1wrong.pf` proof certificate file. Clearly, the proof certificate
 is wrong because the last line from the correct certificate has simply 
 been removed to create `ex1wrong.pf`. This is why this is the output:
 ```
-$ coqc ex1wrong.v
+$ rocq c ex1wrong.v
      = false
      : bool
 ```
@@ -84,11 +84,10 @@ in which `foodebug.v` will be created.
 The first few lines are common for all debug files (notice the empty 
 line, let's make sure that's in there as well for readability).
 ```
-Add Rec LoadPath "../../../src" as SMTCoq.
-Require Import SMTCoq.SMTCoq.
-Require Import Bool.
-Require Import Int31.
-Local Open Scope int31_scope.
+From SMTCoq Require Import SMTCoq.
+From Stdlib Require Import Bool.
+From Stdlib Require Import Uint63.
+Local Open Scope uint63_scope.
 
 ```
 
@@ -392,7 +391,7 @@ file (`.pf` file) that correctly justifies the assertions in an SMT file
 
 For example, `examples/debuggerIshaan/test1` contains an SMT file (`test1.smt2`) 
 and a proof file (`test1/pf`). The `Coq` file (`test1.v`) calls the SMTCoq checker
-on these two files. From the `test1` directory, if run `coqc test1.v`, you can 
+on these two files. From the `test1` directory, if run `rocq c test1.v`, you can 
 see that the checker is successful:
 ```
      = true
@@ -434,9 +433,8 @@ on the SMT file and the proof file. For the same two files in the example above,
 Coq file - say `SEQ038_size7.v` in the same directory that contains `QF_UF`, then it would contain this code
 to call the SMTCoq checker:
 ```
-Add Rec LoadPath "../../../src" as SMTCoq.
-Require Import SMTCoq.SMTCoq.
-Require Import Bool.
+From SMTCoq Require Import SMTCoq.
+From Stdlib Require Import Bool.
 Section Benchmark.
   Verit_Checker "QF_UF/SEQ/SEQ038size7.smt2" "QF_UF/SEQ/SEQ038_size7.smt2.proof".
 End Benchmark.

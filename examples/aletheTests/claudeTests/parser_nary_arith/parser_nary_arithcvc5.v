@@ -8,9 +8,8 @@
    empty clause. The actual refutation (a0/t0/t4) doesn't involve arithmetic at all, to isolate
    the parser issue from unrelated LIA machinery. *)
 
-Add Rec LoadPath "../../../../src" as SMTCoq.
-Require Import SMTCoq.SMTCoq.
-Require Import Bool.
+From SMTCoq Require Import SMTCoq.
+From Stdlib Require Import Bool.
 
 Section ParserNaryArith.
   Verit_Checker "parser_nary_arith.smt2" "parser_nary_arith.cvc5pf".
